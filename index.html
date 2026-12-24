@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حلول رقمية وذكية لتحسين كفاءة المنشآت السعودية | نماذج عملية</title>
+  <title>حوّل أعمالك اليومية إلى عمليات أكثر كفاءة وربحية | نماذج عملية</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -81,8 +81,14 @@
     }
     .pillars-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(4, 1fr);
       gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .pillars-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 540px) {
+      .pillars-grid { grid-template-columns: 1fr; }
     }
     .pillar {
       display: flex;
@@ -300,17 +306,40 @@
     .cta-sub { color: #5eead4; font-weight: 600; font-size: 0.95rem; }
     .cta-actions {
       display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .cta-btn {
+      background: var(--teal);
+      color: #fff;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+    .cta-btn:hover { background: var(--teal-dark); }
+    .contact-row {
+      display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
     .contact-chip {
       background: rgba(255,255,255,0.12);
       border: 1px solid rgba(255,255,255,0.24);
       color: #fff;
-      padding: 11px 16px;
-      border-radius: 12px;
-      font-size: 0.92rem;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
       font-weight: 500;
       text-decoration: none;
     }
@@ -326,6 +355,8 @@
       .hero { padding: 40px 16px 66px; }
       main { padding: 0 14px; }
       .value-section, .cta-box { padding: 22px 18px; }
+      .cta-actions { align-items: stretch; width: 100%; }
+      .cta-btn { justify-content: center; }
       .contact-sep { display: none; }
     }
   </style>
@@ -335,30 +366,36 @@
     <div class="container">
       <div class="badge">
         <span class="badge-dot"></span>
-        <span>نطوّر حلولاً رقمية وذكية لتحسين كفاءة المنشآت السعودية</span>
+        <span>حلول رقمية عملية للمنشآت في السعودية</span>
       </div>
-      <h1>حوّل أعمالك اليومية من إجراءات متفرقة إلى عمليات أكثر كفاءة وربحية</h1>
+      <h1>حوّل أعمالك اليومية إلى عمليات أكثر كفاءة وربحية.</h1>
       <p>
-        نطوّر حلولاً رقمية ذكية تساعد المنشآت السعودية على تقليل التكاليف التشغيلية، وتسريع إنجاز الأعمال، والحد من الأخطاء، وتحسين متابعة الأداء.
+        نطوّر حلولاً رقمية ذكية تساعد المنشآت في السعودية على تقليل التكاليف التشغيلية، وتسريع إنجاز الأعمال، والحد من الأخطاء، وتحسين متابعة الأداء. نصمم الحلول بما يتناسب مع طبيعة عملك واحتياجات منشأتك.
       </p>
       <div class="pillars-grid">
         <div class="pillar">
           <div class="pillar-icon" aria-hidden="true">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </div>
-          <span>أتمتة العمليات وتقليل التكاليف</span>
+          <span>حلول رقمية جاهزة وقابلة للتخصيص.</span>
         </div>
         <div class="pillar">
           <div class="pillar-icon" aria-hidden="true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
           </div>
-          <span>تطوير حلول المبيعات والإدارة المالية</span>
+          <span>تعمل عبر الكمبيوتر والجوال.</span>
         </div>
         <div class="pillar">
           <div class="pillar-icon" aria-hidden="true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
           </div>
-          <span>بناء مساعدين وأنظمة ذكاء اصطناعي مخصصة للأعمال</span>
+          <span>تقارير واضحة وتصدير PDF وExcel.</span>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <span>واجهات عربية سهلة الاستخدام.</span>
         </div>
       </div>
     </div>
@@ -380,31 +417,31 @@
             </svg>
           </div>
           <span class="tag tag-teal">إدارة التشغيل والصيانة</span>
-          <h2>ركيزة | سيطرة أكبر على أعمالك الميدانية</h2>
-          <p>تابع أوامر العمل والمهام والصيانة من مكان واحد، وقلّل ضياع الطلبات وتأخر التنفيذ، مع رؤية واضحة لأداء فريقك والتزامه بالمواعيد.</p>
+          <h2>ركيزة | إدارة تشغيل أكثر تنظيماً وكفاءة.</h2>
+          <p>نظّم أعمال الصيانة والتشغيل والمهام الميدانية من مكان واحد. تابع أداء فريقك، وراقب حالة الطلبات، وجدول الصيانة الدورية، وقلّل الوقت الضائع بين استقبال الطلب وتنفيذه.</p>
         </div>
         <div class="card-body">
           <div class="outcome-label">ماذا يحقق لمنشأتك؟</div>
           <ul class="features">
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>تنظيم طلبات العمل وتوزيعها على الفنيين دون فوضى المراسلات.</span>
+              <span>متابعة الطلبات المفتوحة والمهام المنجزة والمتأخرة من لوحة تحكم واحدة.</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>معرفة حالة كل مهمة ومتابعة إنجازها لحظة بلحظة.</span>
+              <span>إنشاء أوامر العمل وتوزيعها على الفنيين ومتابعة التنفيذ.</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>جدولة الصيانة الدورية وتقليل احتمالات الأعطال المكلفة.</span>
+              <span>جدولة الصيانة الدورية ومتابعة مواعيدها.</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>تقارير تشغيلية تساعدك على معرفة التأخير ومواطن الهدر.</span>
+              <span>تقارير تشغيلية واضحة مع إمكانية تصدير PDF وExcel.</span>
             </li>
           </ul>
           <a class="btn btn-teal" href="./rakiza-maintenance/index.html">
-            <span>اكتشف كيف يمكن لركيزة تنظيم عملياتك</span>
+            <span>اكتشف كيف ينظّم ركيزة عملياتك.</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </a>
         </div>
@@ -423,31 +460,31 @@
             </svg>
           </div>
           <span class="tag tag-blue">المبيعات والربحية</span>
-          <h2>مدار | عروض أسعار أدق وربحية أوضح</h2>
-          <p>لا تجعل تسعير خدماتك مجالاً للتخمين. أنشئ عروض أسعار احترافية، واحسب تكاليفك وهوامش ربحك، وتابع فرص البيع من تقديم العرض حتى إغلاق الصفقة.</p>
+          <h2>مدار | تسعير أدق وسيطرة أفضل على الأرباح.</h2>
+          <p>لا تترك تسعير خدماتك للتقدير الشخصي. أنشئ عروض أسعار احترافية، واحسب التكاليف وهوامش الربح تلقائياً، وتابع عروضك التجارية من الإرسال حتى القبول.</p>
         </div>
         <div class="card-body">
           <div class="outcome-label">ماذا يحقق لمنشأتك؟</div>
           <ul class="features">
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>إعداد عروض الأسعار بسرعة واحترافية.</span>
+              <span>إعداد عروض أسعار احترافية خلال وقت قصير.</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>احتساب التكلفة وصافي الربح وهامش الربحية تلقائياً.</span>
+              <span>احتساب التكاليف وصافي الربح وهامش الربحية تلقائياً.</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>اكتشاف العروض ذات الهوامش المنخفضة قبل اعتمادها.</span>
+              <span>تنبيه عند انخفاض هامش الربح عن الحد الذي تحدده.</span>
             </li>
             <li>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>متابعة العروض المرسلة ومعرفة المقبول والمرفوض والمعلّق.</span>
+              <span>متابعة حالة العروض وإصدار ملفات PDF جاهزة للمشاركة.</span>
             </li>
           </ul>
           <a class="btn btn-blue" href="./madar-quotes/index.html">
-            <span>اكتشف كيف يساعدك مدار على حماية أرباحك</span>
+            <span>اكتشف كيف يساعدك مدار على حماية أرباحك.</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </a>
         </div>
@@ -455,40 +492,45 @@
     </section>
 
     <section class="value-section">
-      <h3>من مشكلتك التشغيلية إلى حل يعمل داخل منشأتك.</h3>
+      <h3>من تحدياتك التشغيلية إلى حل رقمي يناسب منشأتك.</h3>
       <div class="steps">
         <div class="step">
           <div class="step-num">1</div>
-          <h4>نفهم طريقة عملك</h4>
-          <p>نحدد العمليات التي تستهلك وقتاً أو ترفع التكاليف.</p>
+          <h4>فهم احتياجاتك.</h4>
+          <p>نحلل العمليات التي تستهلك وقت فريقك أو ترفع تكاليف التشغيل، ونحدد فرص التحسين والأتمتة.</p>
         </div>
         <div class="step">
           <div class="step-num">2</div>
-          <h4>نبني حلاً يناسبك</h4>
-          <p>نجهز نموذجاً أولياً يعالج المشكلة الفعلية في منشأتك.</p>
+          <h4>تصميم الحل وتجربته.</h4>
+          <p>نطوّر نموذجاً أولياً مخصصاً لاحتياجات منشأتك، لتجربته وتقييمه قبل الاعتماد.</p>
         </div>
         <div class="step">
           <div class="step-num">3</div>
-          <h4>نختبر ونطوّر</h4>
-          <p>نقيس النتائج، ونعالج الملاحظات، ثم نجهز الحل للاستخدام.</p>
+          <h4>التطوير والتطبيق.</h4>
+          <p>نحسّن الحل بناءً على نتائج التجربة، ثم نجهزه للاستخدام مع مراعاة الصلاحيات وحماية البيانات.</p>
         </div>
       </div>
       <div class="note-box">
-        <strong>ملاحظة شفافة:</strong> النماذج المعروضة هنا هي أمثلة عملية ببيانات تجريبية تُحفظ في متصفحك فقط لتسهيل التجربة، وتُكمّل أنظمة المحاسبة والفوترة الضريبية المعتمدة (زاتكا) ولا تحل محلها. كما يتم قياس أثر أي حل على الوقت والتكلفة فعلياً قبل التطبيق وبعده.
+        النماذج المعروضة أمثلة تجريبية توضح إمكانات الحلول الرقمية. يمكن تخصيصها وتطويرها وفق احتياجات كل منشأة. وتُحدد النتائج الفعلية بعد قياس الأداء والتجربة.
       </div>
     </section>
 
-    <section class="cta-box">
+    <section class="cta-box" id="contact">
       <div class="cta-content">
         <h3>أين تهدر منشأتك الوقت والمال؟</h3>
-        <p>أخبرنا عن التحديات التي تواجه أعمالك، وسنعمل معك على تصميم حل رقمي يساعدك على تقليل الهدر وتحسين كفاءة التشغيل.</p>
-        <div class="cta-sub">ابدأ بمناقشة احتياج منشأتك معنا.</div>
+        <p>قد تكون هناك عمليات يومية تستهلك موارد منشأتك دون أن تلاحظ. أخبرنا عن التحديات التي تواجهك، وسنعمل معك على تصميم حل رقمي يساعدك على تحسين الكفاءة وتقليل الهدر.</p>
       </div>
       <div class="cta-actions">
-        <!-- عدّل رقم التواصل والبريد الإلكتروني هنا قبل المشاركة -->
-        <span class="contact-chip" dir="ltr">[رقم التواصل]</span>
-        <span class="contact-sep" aria-hidden="true">·</span>
-        <span class="contact-chip" dir="ltr">[البريد الإلكتروني]</span>
+        <a class="cta-btn" href="#contact-info">
+          <span>ناقش احتياجات منشأتك معنا.</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </a>
+        <div class="contact-row" id="contact-info">
+          <!-- عدّل رقم التواصل والبريد الإلكتروني هنا قبل المشاركة -->
+          <span class="contact-chip" dir="ltr">[رقم التواصل]</span>
+          <span class="contact-sep" aria-hidden="true">·</span>
+          <span class="contact-chip" dir="ltr">[البريد الإلكتروني]</span>
+        </div>
       </div>
     </section>
   </main>

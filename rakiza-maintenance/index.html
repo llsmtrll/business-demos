@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام ركيزة | إدارة أوامر العمل والصيانة الدورية (نموذج تجريبي)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ركيزة للصيانة</h1>
+          <span>إدارة التشغيل وأوامر العمل</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>لوحة المالك</span>
+        </button>
+        <button class="nav-btn" data-view="orders">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>أوامر العمل</span>
+          <span class="nav-badge num" id="openOrdersBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="technicians">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>الفنيون والمهام</span>
+        </button>
+        <button class="nav-btn" data-view="contracts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>العقود والصيانة الدورية</span>
+          <span class="nav-badge num" id="contractsAlertBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill">
+          <strong>نموذج تجريبي ببيانات وهمية</strong><br/>
+          أي تعديل يُحفظ داخل متصفحك فقط لتسهيل التجربة.
+        </div>
+        <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="فتح القائمة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle">لوحة المالك</h2>
+            <div class="topbar-sub">مؤسسة ركيزة للصيانة والتشغيل (بيانات وهمية للعرض)</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="exportCsvBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تصدير Excel</span>
+          </button>
+          <button class="btn btn-primary" id="newOrderBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>أمر عمل جديد</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- View 1: Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>توزيع أوامر العمل حسب الحالة</h3>
+              </div>
+              <div class="panel-body">
+                <div class="bar-list" id="statusBars"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>تنبيهات الصيانة الدورية والعقود القريبة</h3>
+              </div>
+              <div class="panel-body">
+                <div class="alert-list" id="dashboardAlerts"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>أحدث أوامر العمل العاجلة والمفتوحة</h3>
+              <button class="btn btn-secondary btn-sm" id="gotoOrdersBtn">عرض كل الأوامر</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>العميل / الموقع</th>
+                    <th>الخدمة</th>
+                    <th>الفني</th>
+                    <th>الأولوية</th>
+                    <th>الحالة</th>
+                    <th>التكلفة التقديرية</th>
+                  </tr>
+                </thead>
+                <tbody id="recentOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Work Orders -->
+        <section class="view" id="view-orders">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="filters">
+                <input class="input search-input" type="search" id="orderSearch" placeholder="ابحث باسم العميل، الموقع، رقم الأمر، أو نوع العطل..." />
+                <select class="select" id="statusFilter">
+                  <option value="all">كل الحالات</option>
+                  <option value="جديد">جديد</option>
+                  <option value="قيد التنفيذ">قيد التنفيذ</option>
+                  <option value="مؤجل">مؤجل</option>
+                  <option value="مكتمل">مكتمل</option>
+                </select>
+                <select class="select" id="priorityFilter">
+                  <option value="all">كل الأولويات</option>
+                  <option value="عاجل">عاجل</option>
+                  <option value="مرتفع">مرتفع</option>
+                  <option value="عادي">عادي</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>سجل أوامر العمل (<span class="num" id="filteredCount">0</span>)</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>رقم الأمر</th>
+                    <th>العميل والموقع</th>
+                    <th>التفاصيل والخدمة</th>
+                    <th>الفني المكلف</th>
+                    <th>الموعد</th>
+                    <th>الأولوية</th>
+                    <th>الحالة</th>
+                    <th>المبلغ</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Technicians -->
+        <section class="view" id="view-technicians">
+          <div class="cards-grid" id="techGrid"></div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3>ضغط العمل وإنجاز الفنيين</h3>
+            </div>
+            <div class="panel-body">
+              <div class="bar-list" id="techBars"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 4: Contracts & Preventive -->
+        <section class="view" id="view-contracts">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>العقود السنوية وجدول الصيانة الوقائية</h3>
+              <button class="btn btn-primary btn-sm" id="newContractBtn">+ إضافة عقد جديد</button>
+            </div>
+            <div class="panel-body">
+              <div class="cards-grid" id="contractsGrid"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Work Order -->
+  <div class="modal-backdrop" id="orderModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+      <div class="modal-header">
+        <h3 id="orderModalTitle">إضافة أمر عمل جديد</h3>
+        <button class="close-btn" data-close="orderModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="orderForm">
+        <div class="modal-body">
+          <input type="hidden" id="woId" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="woClient">اسم العميل / المنشأة *</label>
+              <input class="input" id="woClient" required placeholder="مثال: استراحة النخيل" />
+            </div>
+            <div class="field">
+              <label for="woPhone">رقم جوال العميل</label>
+              <input class="input num" id="woPhone" dir="ltr" placeholder="05XXXXXXXX" />
+            </div>
+            <div class="field">
+              <label for="woLocation">الموقع / الحي *</label>
+              <input class="input" id="woLocation" required placeholder="مثال: حريملاء - حي الشمال" />
+            </div>
+            <div class="field">
+              <label for="woCategory">نوع الخدمة *</label>
+              <select class="select" id="woCategory">
+                <option value="تكييف وتبريد">تكييف وتبريد</option>
+                <option value="كهرباء">كهرباء</option>
+                <option value="سباكة">سباكة</option>
+                <option value="صيانة عامة">صيانة عامة</option>
+                <option value="صيانة دورية">صيانة دورية</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="woTech">الفني المكلف *</label>
+              <select class="select" id="woTech"></select>
+            </div>
+            <div class="field">
+              <label for="woDate">تاريخ الزيارة *</label>
+              <input class="input num" type="date" id="woDate" required />
+            </div>
+            <div class="field">
+              <label for="woPriority">الأولوية</label>
+              <select class="select" id="woPriority">
+                <option value="عادي">عادي</option>
+                <option value="مرتفع">مرتفع</option>
+                <option value="عاجل">عاجل</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="woStatus">الحالة</label>
+              <select class="select" id="woStatus">
+                <option value="جديد">جديد</option>
+                <option value="قيد التنفيذ">قيد التنفيذ</option>
+                <option value="مؤجل">مؤجل</option>
+                <option value="مكتمل">مكتمل</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="woAmount">المبلغ التقديري (ريال)</label>
+              <input class="input num" type="number" min="0" step="1" id="woAmount" value="0" />
+            </div>
+            <div class="field">
+              <label for="woPayment">حالة السداد</label>
+              <select class="select" id="woPayment">
+                <option value="بانتظار السداد">بانتظار السداد</option>
+                <option value="مدفوع">مدفوع</option>
+                <option value="دفعة جزئية">دفعة جزئية</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="woNotes">وصف العطل أو المهام المطلوبة *</label>
+              <textarea class="textarea" id="woNotes" rows="3" required placeholder="اكتب وصفاً مختصراً للمطلوب والقطع المتوقعة..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="orderModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ أمر العمل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Contract -->
+  <div class="modal-backdrop" id="contractModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>إضافة عقد صيانة سنوي</h3>
+        <button class="close-btn" data-close="contractModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="contractForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field">
+              <label for="ctClient">اسم العميل / المنشأة *</label>
+              <input class="input" id="ctClient" required placeholder="مثال: مجمع المروة التجاري" />
+            </div>
+            <div class="field">
+              <label for="ctLocation">الموقع *</label>
+              <input class="input" id="ctLocation" required placeholder="مثال: طريق الملك فهد - الرياض" />
+            </div>
+            <div class="field">
+              <label for="ctScope">نطاق العقد</label>
+              <input class="input" id="ctScope" required placeholder="صيانة 24 وحدة تكييف + كهرباء" />
+            </div>
+            <div class="field">
+              <label for="ctValue">قيمة العقد السنوية (ريال)</label>
+              <input class="input num" type="number" min="0" id="ctValue" required value="12000" />
+            </div>
+            <div class="field">
+              <label for="ctNextVisit">موعد الصيانة الدورية القادمة *</label>
+              <input class="input num" type="date" id="ctNextVisit" required />
+            </div>
+            <div class="field">
+              <label for="ctEndDate">تاريخ انتهاء العقد *</label>
+              <input class="input num" type="date" id="ctEndDate" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="contractModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ العقد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Print / WhatsApp View -->
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>معاينة تقرير أمر العمل</h3>
+        <button class="close-btn" data-close="printModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body" id="printContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="copyWhatsappBtn">نسخ ملخص واتساب</button>
+        <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

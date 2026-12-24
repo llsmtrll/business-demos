@@ -1,0 +1,665 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "madar_quotes_demo_v1";
+
+  function todayPlus(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function getSeedData() {
+    return {
+      catalog: [
+        { id: "c1", name: "توريد وتركيب مكيف سبليت 18 ألف وحدة", cost: 1650, price: 2250 },
+        { id: "c2", name: "صيانة وتنظيف مكيف سبليت (وحدة واحدة)", cost: 70, price: 150 },
+        { id: "c3", name: "تمديد لوحة توزيع كهربائية فرعية", cost: 1100, price: 1850 },
+        { id: "c4", name: "تركيب كشاف LED خارجي مع التأسيس", cost: 140, price: 260 },
+        { id: "c5", name: "عقد صيانة وقائية ربع سنوي (حتى 10 وحدات)", cost: 900, price: 1800 }
+      ],
+      quotes: [
+        {
+          id: "QT-301",
+          client: "مجمع السدير التجاري",
+          phone: "0552219800",
+          title: "توريد وتركيب 6 مكيفات سبليت",
+          date: todayPlus(-4),
+          validity: 14,
+          status: "مرسل",
+          vatRate: 0.15,
+          discount: 300,
+          notes: "الدفعة الأولى 50% عند التعميد والمتبقي 50% عند التسليم. الضمان سنة على التركيب.",
+          items: [
+            { desc: "توريد وتركيب مكيف سبليت 18 ألف وحدة", qty: 6, cost: 1650, price: 2250 }
+          ]
+        },
+        {
+          id: "QT-302",
+          client: "استراحة الريف الفاخرة",
+          phone: "0508841223",
+          title: "تحديث إنارة السور والممرات الخارجية",
+          date: todayPlus(-7),
+          validity: 10,
+          status: "مقبول",
+          vatRate: 0.15,
+          discount: 0,
+          notes: "التنفيذ خلال 4 أيام عمل من تاريخ التعميد.",
+          items: [
+            { desc: "تركيب كشاف LED خارجي مع التأسيس", qty: 18, cost: 140, price: 260 },
+            { desc: "تمديد لوحة توزيع كهربائية فرعية", qty: 1, cost: 1100, price: 1850 }
+          ]
+        },
+        {
+          id: "QT-303",
+          client: "شركة أركان للتطوير العقاري",
+          phone: "0543309911",
+          title: "عقد صيانة وقائية سنوي للمكاتب",
+          date: todayPlus(-2),
+          validity: 15,
+          status: "مرسل",
+          vatRate: 0.15,
+          discount: 200,
+          notes: "يشمل 4 زيارات دورية سنوية والاستجابة للطوارئ خلال 24 ساعة.",
+          items: [
+            { desc: "عقد صيانة وقائية ربع سنوي (حتى 10 وحدات)", qty: 4, cost: 900, price: 1800 }
+          ]
+        },
+        {
+          id: "QT-304",
+          client: "مخبز القمح الذهبي",
+          phone: "0567781024",
+          title: "صيانة عاجلة وتنظيف وحدات التبريد",
+          date: todayPlus(-11),
+          validity: 7,
+          status: "مرفوض",
+          vatRate: 0.15,
+          discount: 0,
+          notes: "العميل طلب خصماً أعلى — السعر المعروض بهامش ضعيف أصلاً.",
+          items: [
+            { desc: "صيانة وتنظيف مكيف سبليت (وحدة واحدة)", qty: 8, cost: 110, price: 125 }
+          ]
+        },
+        {
+          id: "QT-305",
+          client: "مدارس النخبة الأهلية",
+          phone: "0539014422",
+          title: "تجديد قواطع وإنارة الجناح الغربي",
+          date: todayPlus(-1),
+          validity: 21,
+          status: "مسودة",
+          vatRate: 0.15,
+          discount: 0,
+          notes: "عرض مبدئي للمراجعة الداخلية قبل الإرسال.",
+          items: [
+            { desc: "تمديد لوحة توزيع كهربائية فرعية", qty: 2, cost: 1100, price: 1850 },
+            { desc: "تركيب كشاف LED خارجي مع التأسيس", qty: 10, cost: 140, price: 260 }
+          ]
+        }
+      ]
+    };
+  }
+
+  let state = loadState();
+  let editingQuoteId = null;
+  let builderItems = [
+    { desc: "توريد وتركيب مكيف سبليت 18 ألف وحدة", qty: 2, cost: 1650, price: 2250 }
+  ];
+  let previewQuoteObj = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const seed = getSeedData();
+    saveState(seed);
+    return seed;
+  }
+
+  function saveState(data = state) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  const fmtSAR = (n) => `${Math.round(Number(n || 0)).toLocaleString("en-US")} ر.س`;
+  const fmtSARExact = (n) => `${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س`;
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function calcTotals(items, discount = 0, vatRate = 0.15) {
+    const cost = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.cost || 0), 0);
+    const subtotal = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.price || 0), 0);
+    const afterDiscount = Math.max(0, subtotal - Number(discount || 0));
+    const vat = afterDiscount * Number(vatRate || 0);
+    const grand = afterDiscount + vat;
+    const profit = afterDiscount - cost;
+    const marginPct = afterDiscount > 0 ? Math.round((profit / afterDiscount) * 100) : 0;
+    return { cost, subtotal, afterDiscount, vat, grand, profit, marginPct };
+  }
+
+  function statusBadge(s) {
+    const map = { "مسودة": "b-draft", "مرسل": "b-sent", "مقبول": "b-accepted", "مرفوض": "b-rejected" };
+    return `<span class="badge ${map[s] || "b-draft"}">${escapeHtml(s)}</span>`;
+  }
+
+  /* Navigation */
+  const pageTitles = {
+    dashboard: "لوحة المبيعات والأرباح",
+    builder: "إنشاء عرض سعر",
+    quotes: "سجل العروض والمتابعة",
+    catalog: "دليل الأسعار السريع"
+  };
+
+  function switchView(view) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    document.getElementById("pageTitle").textContent = pageTitles[view] || "مدار";
+    closeMobileSidebar();
+    renderAll();
+  }
+  function closeMobileSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarOverlay").classList.remove("open");
+  }
+
+  /* Renders */
+  function renderDashboard() {
+    const total = state.quotes.length;
+    const accepted = state.quotes.filter((q) => q.status === "مقبول");
+    const sent = state.quotes.filter((q) => q.status === "مرسل");
+    const decided = accepted.length + state.quotes.filter((q) => q.status === "مرفوض").length;
+    const winRate = decided ? Math.round((accepted.length / decided) * 100) : 0;
+
+    const acceptedRev = accepted.reduce((s, q) => s + calcTotals(q.items, q.discount, q.vatRate).grand, 0);
+    const acceptedProfit = accepted.reduce((s, q) => s + calcTotals(q.items, q.discount, q.vatRate).profit, 0);
+    const pipelineValue = sent.reduce((s, q) => s + calcTotals(q.items, q.discount, q.vatRate).grand, 0);
+
+    document.getElementById("pendingQuotesBadge").textContent = sent.length;
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">إجمالي العروض الصادرة</div>
+          <div class="kpi-value num">${total}</div>
+          <div class="kpi-note">نسبة قبول العروض: ${winRate}%</div>
+        </div>
+        <div class="kpi-icon ic-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">مبيعات معتمدة (مقبولة)</div>
+          <div class="kpi-value num">${fmtSAR(acceptedRev)}</div>
+          <div class="kpi-note">${accepted.length} عروض معمدة</div>
+        </div>
+        <div class="kpi-icon ic-green"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">صافي الربح التقديري (المعتمد)</div>
+          <div class="kpi-value num">${fmtSAR(acceptedProfit)}</div>
+          <div class="kpi-note">بعد خصم تكلفة البنود</div>
+        </div>
+        <div class="kpi-icon ic-teal"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">عروض معلقة بانتظار رد</div>
+          <div class="kpi-value num">${fmtSAR(pipelineValue)}</div>
+          <div class="kpi-note">${sent.length} صفقات تحتاج متابعة</div>
+        </div>
+        <div class="kpi-icon ic-amber"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      </div>
+    `;
+
+    const statuses = [
+      { key: "مقبول", color: "#059669" },
+      { key: "مرسل", color: "#d97706" },
+      { key: "مسودة", color: "#64748b" },
+      { key: "مرفوض", color: "#dc2626" }
+    ];
+    const grandAll = Math.max(1, state.quotes.reduce((s, q) => s + calcTotals(q.items, q.discount, q.vatRate).grand, 0));
+    document.getElementById("statusBars").innerHTML = statuses.map((st) => {
+      const group = state.quotes.filter((q) => q.status === st.key);
+      const sum = group.reduce((s, q) => s + calcTotals(q.items, q.discount, q.vatRate).grand, 0);
+      const pct = Math.round((sum / grandAll) * 100);
+      return `
+        <div class="bar-row">
+          <div class="bar-meta"><span>${st.key} (${group.length})</span><span class="num"><strong>${fmtSAR(sum)}</strong></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${st.color}"></div></div>
+        </div>`;
+    }).join("");
+
+    document.getElementById("followupAlerts").innerHTML = sent.length
+      ? sent.map((q) => {
+        const t = calcTotals(q.items, q.discount, q.vatRate);
+        return `
+          <div class="alert-item">
+            <div>
+              <div class="cell-title">${escapeHtml(q.client)} (${escapeHtml(q.id)})</div>
+              <div class="cell-sub">${escapeHtml(q.title)} — <span class="num">${fmtSAR(t.grand)}</span></div>
+            </div>
+            <button class="btn btn-secondary btn-sm" data-wa-followup="${q.id}">نسخ متابعة</button>
+          </div>`;
+      }).join("")
+      : `<div class="empty-state">لا توجد عروض معلّقة بانتظار الرد حالياً.</div>`;
+
+    document.getElementById("recentQuotesBody").innerHTML = state.quotes.slice(0, 5).map((q) => {
+      const t = calcTotals(q.items, q.discount, q.vatRate);
+      return `
+        <tr>
+          <td class="num cell-title">${escapeHtml(q.id)}</td>
+          <td><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
+          <td class="num">${escapeHtml(q.date)}</td>
+          <td class="num">${fmtSAR(t.grand)}</td>
+          <td class="num">${fmtSAR(t.profit)}</td>
+          <td class="num"><strong>${t.marginPct}%</strong></td>
+          <td>${statusBadge(q.status)}</td>
+        </tr>`;
+    }).join("");
+  }
+
+  function renderQuickCatalogSelect() {
+    document.getElementById("quickCatalogSelect").innerHTML =
+      `<option value="">+ إدراج سريع من الدليل...</option>` +
+      state.catalog.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${c.price} ر.س)</option>`).join("");
+  }
+
+  function renderBuilderItems() {
+    const tbody = document.getElementById("builderItemsBody");
+    tbody.innerHTML = builderItems.map((it, i) => `
+      <tr>
+        <td><input class="input" data-item-idx="${i}" data-field="desc" value="${escapeHtml(it.desc)}" placeholder="وصف الخدمة أو الصنف" /></td>
+        <td><input class="input num" type="number" min="1" data-item-idx="${i}" data-field="qty" value="${it.qty}" /></td>
+        <td><input class="input num" type="number" min="0" data-item-idx="${i}" data-field="cost" value="${it.cost}" /></td>
+        <td><input class="input num" type="number" min="0" data-item-idx="${i}" data-field="price" value="${it.price}" /></td>
+        <td class="num cell-title">${fmtSAR((it.qty || 0) * (it.price || 0))}</td>
+        <td><button type="button" class="btn btn-danger btn-sm" data-remove-item="${i}">&times;</button></td>
+      </tr>`).join("");
+    updateBuilderSummary();
+  }
+
+  function updateBuilderSummary() {
+    const discount = Number(document.getElementById("qDiscount").value || 0);
+    const vatRate = Number(document.getElementById("qVat").value || 0);
+    const t = calcTotals(builderItems, discount, vatRate);
+    document.getElementById("sumCost").textContent = fmtSARExact(t.cost);
+    document.getElementById("sumSubtotal").textContent = fmtSARExact(t.subtotal);
+    document.getElementById("vatLabel").textContent = vatRate > 0 ? "ضريبة القيمة المضافة (15%)" : "ضريبة القيمة المضافة (0%)";
+    document.getElementById("sumVat").textContent = fmtSARExact(t.vat);
+    document.getElementById("sumGrand").textContent = fmtSARExact(t.grand);
+    document.getElementById("sumProfit").textContent = `${fmtSAR(t.profit)} (${t.marginPct}%)`;
+
+    const card = document.getElementById("marginCard");
+    const hint = document.getElementById("marginHint");
+    card.classList.remove("warn", "danger");
+    if (t.profit < 0) {
+      card.classList.add("danger");
+      hint.textContent = "تحذير: هذا العرض يحقق خسارة! راجع الأسعار أو الخصم قبل الإرسال.";
+    } else if (t.marginPct < 15) {
+      card.classList.add("warn");
+      hint.textContent = "تنبيه: هامش الربح منخفض (أقل من 15%) — لا يمنحك أماناً عند أي مصاريف طارئة.";
+    } else {
+      hint.textContent = "هامش ربح ممتاز ومريح للتشغيل والمصاريف.";
+    }
+  }
+
+  function getCurrentBuilderQuote() {
+    const existing = editingQuoteId ? state.quotes.find((q) => q.id === editingQuoteId) : null;
+    return {
+      id: editingQuoteId || `QT-${310 + state.quotes.length}`,
+      client: document.getElementById("qClient").value.trim() || "عميل غير محدد",
+      phone: document.getElementById("qPhone").value.trim(),
+      title: document.getElementById("qTitle").value.trim() || "عرض سعر توريد وتنفيذ",
+      date: existing ? existing.date : todayPlus(0),
+      validity: Number(document.getElementById("qValidity").value || 14),
+      status: document.getElementById("qStatus").value,
+      vatRate: Number(document.getElementById("qVat").value || 0),
+      discount: Number(document.getElementById("qDiscount").value || 0),
+      notes: document.getElementById("qNotes").value.trim(),
+      items: builderItems.map((it) => ({ ...it }))
+    };
+  }
+
+  function loadQuoteIntoBuilder(q) {
+    editingQuoteId = q ? q.id : null;
+    document.getElementById("builderTitle").textContent = q ? `تعديل عرض السعر ${q.id}` : "إنشاء عرض سعر جديد";
+    document.getElementById("qClient").value = q ? q.client : "";
+    document.getElementById("qPhone").value = q ? q.phone : "";
+    document.getElementById("qTitle").value = q ? q.title : "";
+    document.getElementById("qValidity").value = q ? q.validity : 14;
+    document.getElementById("qStatus").value = q ? q.status : "مرسل";
+    document.getElementById("qVat").value = q ? String(q.vatRate) : "0.15";
+    document.getElementById("qDiscount").value = q ? q.discount : 0;
+    document.getElementById("qNotes").value = q ? q.notes : "الدفعة الأولى 50% عند التعميد والمتبقي 50% عند التسليم. الضمان سنة كاملة على التركيب.";
+    builderItems = q ? q.items.map((it) => ({ ...it })) : [{ desc: "", qty: 1, cost: 0, price: 0 }];
+    renderQuickCatalogSelect();
+    renderBuilderItems();
+    switchView("builder");
+  }
+
+  function renderQuotesTable() {
+    const search = document.getElementById("quoteSearch").value.trim().toLowerCase();
+    const st = document.getElementById("quoteStatusFilter").value;
+    const list = state.quotes.filter((q) => {
+      if (st !== "all" && q.status !== st) return false;
+      if (search && !`${q.id} ${q.client} ${q.title}`.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    document.getElementById("quotesCount").textContent = list.length;
+    document.getElementById("quotesTableBody").innerHTML = list.length
+      ? list.map((q) => {
+        const t = calcTotals(q.items, q.discount, q.vatRate);
+        return `
+          <tr>
+            <td class="num cell-title">${escapeHtml(q.id)}</td>
+            <td><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
+            <td class="num">${escapeHtml(q.date)}</td>
+            <td class="num cell-title">${fmtSAR(t.grand)}</td>
+            <td><div class="num">${fmtSAR(t.profit)}</div><div class="cell-sub">هامش ${t.marginPct}%</div></td>
+            <td>
+              <select class="select" style="padding:4px 8px;font-size:0.8rem;width:auto" data-quick-qstatus="${q.id}">
+                ${["مسودة", "مرسل", "مقبول", "مرفوض"].map((s) => `<option value="${s}" ${q.status === s ? "selected" : ""}>${s}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <div style="display:flex;gap:5px;flex-wrap:nowrap">
+                <button class="btn btn-secondary btn-sm" data-preview-q="${q.id}">طباعة</button>
+                <button class="btn btn-secondary btn-sm" data-wa-followup="${q.id}">واتساب</button>
+                <button class="btn btn-secondary btn-sm" data-edit-q="${q.id}">تعديل</button>
+                <button class="btn btn-danger btn-sm" data-del-q="${q.id}">&times;</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("")
+      : `<tr><td colspan="7" class="empty-state">لا توجد عروض مطابقة.</td></tr>`;
+  }
+
+  function renderCatalog() {
+    document.getElementById("catalogTableBody").innerHTML = state.catalog.map((c) => {
+      const profit = c.price - c.cost;
+      const pct = c.price > 0 ? Math.round((profit / c.price) * 100) : 0;
+      return `
+        <tr>
+          <td class="cell-title">${escapeHtml(c.name)}</td>
+          <td class="num">${fmtSAR(c.cost)}</td>
+          <td class="num">${fmtSAR(c.price)}</td>
+          <td class="num">${fmtSAR(profit)}</td>
+          <td class="num"><strong>${pct}%</strong></td>
+          <td><button class="btn btn-danger btn-sm" data-del-cat="${c.id}">حذف</button></td>
+        </tr>`;
+    }).join("");
+  }
+
+  function openQuotePreview(q) {
+    previewQuoteObj = q;
+    const t = calcTotals(q.items, q.discount, q.vatRate);
+    document.getElementById("printContent").innerHTML = `
+      <div class="quote-doc">
+        <div class="quote-doc-head">
+          <div>
+            <h2 style="color:var(--navy);font-size:1.35rem">مؤسسة مدار للتوريد والمقاولات</h2>
+            <p style="font-size:0.84rem;color:var(--muted)">عرض سعر مبدئي — نموذج تجريبي</p>
+          </div>
+          <div style="text-align:left">
+            <div class="num" style="font-size:1.15rem;font-weight:700;color:var(--blue)">${escapeHtml(q.id)}</div>
+            <div class="num" style="font-size:0.82rem;color:var(--muted)">التاريخ: ${escapeHtml(q.date)}</div>
+          </div>
+        </div>
+        <div class="quote-doc-meta">
+          <div><strong>مُقدّم إلى:</strong> ${escapeHtml(q.client)}</div>
+          <div><strong>الجوال:</strong> <span class="num" dir="ltr">${escapeHtml(q.phone || "—")}</span></div>
+          <div><strong>الموضوع:</strong> ${escapeHtml(q.title)}</div>
+          <div><strong>صلاحية العرض:</strong> <span class="num">${q.validity}</span> يوماً من تاريخ الإصدار</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الوصف</th>
+                <th>الكمية</th>
+                <th>سعر الوحدة</th>
+                <th>الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${q.items.map((it, idx) => `
+                <tr>
+                  <td class="num">${idx + 1}</td>
+                  <td>${escapeHtml(it.desc)}</td>
+                  <td class="num">${it.qty}</td>
+                  <td class="num">${fmtSARExact(it.price)}</td>
+                  <td class="num">${fmtSARExact((it.qty || 0) * (it.price || 0))}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="quote-totals">
+          <div><span>المجموع قبل الضريبة</span><span class="num">${fmtSARExact(t.subtotal)}</span></div>
+          ${q.discount > 0 ? `<div><span>الخصم</span><span class="num">- ${fmtSARExact(q.discount)}</span></div>` : ""}
+          ${q.vatRate > 0 ? `<div><span>ضريبة القيمة المضافة (15%)</span><span class="num">${fmtSARExact(t.vat)}</span></div>` : ""}
+          <div class="grand"><span>الإجمالي النهائي</span><span class="num">${fmtSARExact(t.grand)}</span></div>
+        </div>
+        ${q.notes ? `<div style="background:#f8fafc;border-right:3px solid var(--blue);padding:12px;border-radius:8px;font-size:0.86rem"><strong>الشروط والملاحظات:</strong> ${escapeHtml(q.notes)}</div>` : ""}
+        <p style="font-size:0.75rem;color:var(--muted);text-align:center">تنبيه: هذا عرض سعر مبدئي وليس فاتورة ضريبية إلكترونية.</p>
+      </div>`;
+    document.getElementById("printModal").classList.add("open", "print-active");
+  }
+
+  function buildWhatsappText(q) {
+    const t = calcTotals(q.items, q.discount, q.vatRate);
+    return (
+      `السلام عليكم أستاذ/ ${q.client}،\n` +
+      `نرسل لكم ملخص عرض السعر رقم ${q.id}\n` +
+      `المشروع: ${q.title}\n` +
+      `الإجمالي النهائي${q.vatRate > 0 ? " (شامل ضريبة 15%)" : ""}: ${fmtSARExact(t.grand)}\n` +
+      `صلاحية العرض: ${q.validity} يوماً\n\n` +
+      `يسعدنا الرد على أي استفسار أو اعتماد العرض لبدء التنفيذ.`
+    );
+  }
+
+  async function copyText(text, successMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+    } catch (_) {
+      window.prompt("انسخ النص التالي:", text);
+    }
+  }
+
+  function exportQuotesCsv() {
+    const headers = ["الرقم", "العميل", "المشروع", "التاريخ", "الحالة", "التكلفة الداخلية", "الخصم", "الضريبة", "الإجمالي النهائي", "صافي الربح", "الهامش %"];
+    const rows = state.quotes.map((q) => {
+      const t = calcTotals(q.items, q.discount, q.vatRate);
+      return [q.id, q.client, q.title, q.date, q.status, t.cost.toFixed(2), q.discount, t.vat.toFixed(2), t.grand.toFixed(2), t.profit.toFixed(2), t.marginPct];
+    });
+    const csv = "\uFEFF" + [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `madar-quotes-${todayPlus(0)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("تم تصدير سجل العروض — يفتح مباشرة في Excel بالعربية");
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderQuotesTable();
+    renderCatalog();
+    renderQuickCatalogSelect();
+    renderBuilderItems();
+  }
+
+  /* Events */
+  document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebarOverlay").classList.add("open");
+  });
+  document.getElementById("sidebarOverlay").addEventListener("click", closeMobileSidebar);
+  document.getElementById("gotoQuotesBtn").addEventListener("click", () => switchView("quotes"));
+  document.getElementById("newQuoteBtn").addEventListener("click", () => loadQuoteIntoBuilder(null));
+  document.getElementById("clearBuilderBtn").addEventListener("click", () => loadQuoteIntoBuilder(null));
+  document.getElementById("exportCsvBtn").addEventListener("click", exportQuotesCsv);
+  document.getElementById("resetDemoBtn").addEventListener("click", () => {
+    state = getSeedData();
+    saveState();
+    renderAll();
+    showToast("تمت إعادة ضبط البيانات التجريبية");
+  });
+
+  document.getElementById("addBlankItemBtn").addEventListener("click", () => {
+    builderItems.push({ desc: "", qty: 1, cost: 0, price: 0 });
+    renderBuilderItems();
+  });
+  document.getElementById("quickCatalogSelect").addEventListener("change", (e) => {
+    const item = state.catalog.find((c) => c.id === e.target.value);
+    if (item) {
+      builderItems.push({ desc: item.name, qty: 1, cost: item.cost, price: item.price });
+      renderBuilderItems();
+      e.target.value = "";
+      showToast(`تمت إضافة «${item.name}»`);
+    }
+  });
+
+  document.getElementById("builderItemsBody").addEventListener("input", (e) => {
+    const idx = e.target.dataset.itemIdx;
+    const field = e.target.dataset.field;
+    if (idx == null || !field) return;
+    builderItems[idx][field] = field === "desc" ? e.target.value : Number(e.target.value || 0);
+    const row = e.target.closest("tr");
+    if (row && field !== "desc") {
+      row.children[4].textContent = fmtSAR((builderItems[idx].qty || 0) * (builderItems[idx].price || 0));
+    }
+    updateBuilderSummary();
+  });
+  document.getElementById("builderItemsBody").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-remove-item]");
+    if (btn) {
+      builderItems.splice(Number(btn.dataset.removeItem), 1);
+      if (!builderItems.length) builderItems.push({ desc: "", qty: 1, cost: 0, price: 0 });
+      renderBuilderItems();
+    }
+  });
+  document.getElementById("qDiscount").addEventListener("input", updateBuilderSummary);
+  document.getElementById("qVat").addEventListener("change", updateBuilderSummary);
+
+  document.getElementById("saveQuoteBtn").addEventListener("click", () => {
+    if (!builderItems.some((it) => it.desc.trim())) {
+      showToast("أضف بنداً واحداً على الأقل مع وصفه");
+      return;
+    }
+    const q = getCurrentBuilderQuote();
+    const idx = state.quotes.findIndex((x) => x.id === q.id);
+    if (idx >= 0) {
+      state.quotes[idx] = q;
+      showToast(`تم تحديث عرض السعر ${q.id}`);
+    } else {
+      state.quotes.unshift(q);
+      showToast(`تم حفظ عرض السعر ${q.id} في السجل`);
+    }
+    editingQuoteId = q.id;
+    saveState();
+    renderDashboard();
+    renderQuotesTable();
+  });
+
+  document.getElementById("previewQuoteBtn").addEventListener("click", () => openQuotePreview(getCurrentBuilderQuote()));
+  document.getElementById("closePrintModal").addEventListener("click", () => {
+    document.getElementById("printModal").classList.remove("open", "print-active");
+  });
+  document.getElementById("printModal").addEventListener("click", (e) => {
+    if (e.target.id === "printModal") e.target.classList.remove("open", "print-active");
+  });
+  document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
+  document.getElementById("copyQuoteWaBtn").addEventListener("click", () => {
+    if (previewQuoteObj) copyText(buildWhatsappText(previewQuoteObj), "تم نسخ رسالة العرض — جاهزة للصق في واتساب");
+  });
+
+  document.getElementById("quoteSearch").addEventListener("input", renderQuotesTable);
+  document.getElementById("quoteStatusFilter").addEventListener("change", renderQuotesTable);
+
+  document.getElementById("catalogForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    state.catalog.unshift({
+      id: "c" + Date.now(),
+      name: document.getElementById("catName").value.trim(),
+      cost: Number(document.getElementById("catCost").value || 0),
+      price: Number(document.getElementById("catPrice").value || 0)
+    });
+    e.target.reset();
+    saveState();
+    renderCatalog();
+    renderQuickCatalogSelect();
+    showToast("تمت إضافة البند إلى دليل الأسعار");
+  });
+
+  document.body.addEventListener("click", (e) => {
+    const pBtn = e.target.closest("[data-preview-q]");
+    if (pBtn) {
+      const q = state.quotes.find((x) => x.id === pBtn.dataset.previewQ);
+      if (q) openQuotePreview(q);
+      return;
+    }
+    const wBtn = e.target.closest("[data-wa-followup]");
+    if (wBtn) {
+      const q = state.quotes.find((x) => x.id === wBtn.dataset.waFollowup);
+      if (q) copyText(buildWhatsappText(q), `تم نسخ رسالة متابعة ${q.id} للواتساب`);
+      return;
+    }
+    const eBtn = e.target.closest("[data-edit-q]");
+    if (eBtn) {
+      const q = state.quotes.find((x) => x.id === eBtn.dataset.editQ);
+      if (q) loadQuoteIntoBuilder(q);
+      return;
+    }
+    const dBtn = e.target.closest("[data-del-q]");
+    if (dBtn) {
+      const id = dBtn.dataset.delQ;
+      state.quotes = state.quotes.filter((x) => x.id !== id);
+      saveState();
+      renderDashboard();
+      renderQuotesTable();
+      showToast(`تم حذف العرض ${id}`);
+      return;
+    }
+    const dcBtn = e.target.closest("[data-del-cat]");
+    if (dcBtn) {
+      state.catalog = state.catalog.filter((x) => x.id !== dcBtn.dataset.delCat);
+      saveState();
+      renderCatalog();
+      renderQuickCatalogSelect();
+      showToast("تم حذف البند من الدليل");
+    }
+  });
+
+  document.body.addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-quick-qstatus]");
+    if (sel) {
+      const q = state.quotes.find((x) => x.id === sel.dataset.quickQstatus);
+      if (q) {
+        q.status = sel.value;
+        saveState();
+        renderDashboard();
+        renderQuotesTable();
+        showToast(`تم تحديث حالة ${q.id} إلى «${q.status}»`);
+      }
+    }
+  });
+
+  renderAll();
+})();

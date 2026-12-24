@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام مدار | عروض الأسعار وحماية هامش الربح (نموذج تجريبي)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <h1>مدار للمبيعات</h1>
+          <span>عروض الأسعار وهامش الربح</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>لوحة المبيعات والأرباح</span>
+        </button>
+        <button class="nav-btn" data-view="builder">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>إنشاء عرض سعر</span>
+        </button>
+        <button class="nav-btn" data-view="quotes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>سجل العروض والمتابعة</span>
+          <span class="nav-badge num" id="pendingQuotesBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="catalog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          <span>دليل الأسعار السريع</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill">
+          <strong>نموذج تجريبي ببيانات وهمية</strong><br/>
+          التكلفة وهامش الربح داخلية ولا تظهر للعميل عند طباعة العرض.
+        </div>
+        <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="فتح القائمة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle">لوحة المبيعات والأرباح</h2>
+            <div class="topbar-sub">مؤسسة مدار للتوريد والمقاولات (بيانات وهمية للعرض)</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="exportCsvBtn">تصدير Excel</button>
+          <button class="btn btn-primary" id="newQuoteBtn">+ عرض سعر جديد</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header"><h3>توزيع العروض حسب الحالة (قيمة المبيعات)</h3></div>
+              <div class="panel-body"><div class="bar-list" id="statusBars"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><h3>عروض بانتظار متابعة العميل</h3></div>
+              <div class="panel-body"><div class="alert-list" id="followupAlerts"></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>أحدث عروض الأسعار</h3>
+              <button class="btn btn-secondary btn-sm" id="gotoQuotesBtn">عرض السجل الكامل</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>العميل</th>
+                    <th>التاريخ</th>
+                    <th>الإجمالي (شامل الضريبة)</th>
+                    <th>صافي الربح</th>
+                    <th>الهامش</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
+                <tbody id="recentQuotesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quote Builder -->
+        <section class="view" id="view-builder">
+          <div class="builder-layout">
+            <div style="display:grid;gap:18px">
+              <div class="panel">
+                <div class="panel-header">
+                  <h3 id="builderTitle">إنشاء عرض سعر جديد</h3>
+                  <button class="btn btn-secondary btn-sm" id="clearBuilderBtn">مسح والبدء من جديد</button>
+                </div>
+                <div class="panel-body">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="qClient">اسم العميل / المنشأة *</label>
+                      <input class="input" id="qClient" placeholder="مثال: شركة النماء العقارية" />
+                    </div>
+                    <div class="field">
+                      <label for="qPhone">رقم الجوال</label>
+                      <input class="input num" id="qPhone" dir="ltr" placeholder="05XXXXXXXX" />
+                    </div>
+                    <div class="field">
+                      <label for="qTitle">عنوان العرض / المشروع *</label>
+                      <input class="input" id="qTitle" placeholder="مثال: توريد وتركيب مكيفات الدور الثاني" />
+                    </div>
+                    <div class="field">
+                      <label for="qValidity">صلاحية العرض (بالأيام)</label>
+                      <input class="input num" type="number" min="1" id="qValidity" value="14" />
+                    </div>
+                    <div class="field">
+                      <label for="qStatus">حالة العرض</label>
+                      <select class="select" id="qStatus">
+                        <option value="مسودة">مسودة</option>
+                        <option value="مرسل">مرسل - بانتظار الرد</option>
+                        <option value="مقبول">مقبول</option>
+                        <option value="مرفوض">مرفوض</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="qVat">ضريبة القيمة المضافة</label>
+                      <select class="select" id="qVat">
+                        <option value="0.15">نعم — 15% (ضريبة القيمة المضافة)</option>
+                        <option value="0">لا — بدون ضريبة</option>
+                      </select>
+                    </div>
+                    <div class="field full">
+                      <label for="qNotes">الشروط والملاحظات للعميل (تظهر في الطباعة)</label>
+                      <textarea class="textarea" id="qNotes" rows="2">الدفعة الأولى 50% عند التعميد والمتبقي 50% عند التسليم. الضمان سنة كاملة على التركيب.</textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <h3>بنود العرض (التكلفة داخلية ولا تُطبع للعميل)</h3>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <select class="select" id="quickCatalogSelect" style="width:auto;max-width:240px"></select>
+                    <button class="btn btn-secondary btn-sm" id="addBlankItemBtn">+ بند يدوي</button>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="items-table">
+                    <thead>
+                      <tr>
+                        <th style="min-width:220px">وصف البند / الخدمة</th>
+                        <th style="width:84px">الكمية</th>
+                        <th style="width:115px">التكلفة للوحدة</th>
+                        <th style="width:115px">سعر البيع</th>
+                        <th style="width:110px">الإجمالي</th>
+                        <th style="width:48px"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="builderItemsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Financial Summary -->
+            <aside class="summary-box">
+              <h3 style="color:var(--navy);font-size:1.05rem">الملخص المالي المباشر</h3>
+              <div class="summary-row"><span>إجمالي التكلفة (داخلي)</span><strong class="num" id="sumCost">0 ر.س</strong></div>
+              <div class="summary-row"><span>المجموع قبل الضريبة</span><strong class="num" id="sumSubtotal">0 ر.س</strong></div>
+              <div class="summary-row"><span>الخصم (ريال)</span><input class="input num" type="number" min="0" id="qDiscount" value="0" style="width:110px;text-align:left;padding:5px 8px" /></div>
+              <div class="summary-row"><span id="vatLabel">ضريبة القيمة المضافة (15%)</span><strong class="num" id="sumVat">0 ر.س</strong></div>
+              <div class="summary-row total"><span>الإجمالي النهائي</span><span class="num" id="sumGrand">0 ر.س</span></div>
+
+              <div class="margin-card" id="marginCard">
+                <div style="font-size:0.82rem;font-weight:600">صافي الربح المتوقع (داخلي)</div>
+                <strong class="num" id="sumProfit">0 ر.س (0%)</strong>
+                <div style="font-size:0.78rem" id="marginHint">هامش ربح ممتاز ومريح للتشغيل.</div>
+              </div>
+
+              <button class="btn btn-primary" id="saveQuoteBtn">حفظ العرض في السجل</button>
+              <button class="btn btn-teal" id="previewQuoteBtn">معاينة وطباعة العرض للعميل</button>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Quotes History -->
+        <section class="view" id="view-quotes">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="filters">
+                <input class="input" type="search" id="quoteSearch" placeholder="ابحث باسم العميل، رقم العرض، أو عنوان المشروع..." />
+                <select class="select" id="quoteStatusFilter">
+                  <option value="all">كل الحالات</option>
+                  <option value="مسودة">مسودة</option>
+                  <option value="مرسل">مرسل</option>
+                  <option value="مقبول">مقبول</option>
+                  <option value="مرفوض">مرفوض</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>سجل عروض الأسعار (<span class="num" id="quotesCount">0</span>)</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>العميل والمشروع</th>
+                    <th>التاريخ</th>
+                    <th>الإجمالي</th>
+                    <th>الربح / الهامش</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="quotesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Catalog -->
+        <section class="view" id="view-catalog">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>دليل المنتجات والخدمات السريعة</h3>
+              <span class="cell-sub">تُستخدم لإدراج البنود في عرض السعر خلال ثوانٍ</span>
+            </div>
+            <div class="panel-body">
+              <form id="catalogForm" class="form-grid" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+                <div class="field">
+                  <label for="catName">اسم الخدمة / المنتج *</label>
+                  <input class="input" id="catName" required placeholder="مثال: تركيب مكيف سبليت 24 وحدة" />
+                </div>
+                <div class="field" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+                  <div class="field">
+                    <label for="catCost">التكلفة (ر.س)</label>
+                    <input class="input num" type="number" min="0" id="catCost" required placeholder="0" />
+                  </div>
+                  <div class="field">
+                    <label for="catPrice">سعر البيع (ر.س)</label>
+                    <input class="input num" type="number" min="0" id="catPrice" required placeholder="0" />
+                  </div>
+                  <button type="submit" class="btn btn-primary">إضافة</button>
+                </div>
+              </form>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>الخدمة / المنتج</th>
+                      <th>التكلفة الداخلية</th>
+                      <th>سعر البيع</th>
+                      <th>الربح للوحدة</th>
+                      <th>الهامش</th>
+                      <th>حذف</th>
+                    </tr>
+                  </thead>
+                  <tbody id="catalogTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Printable Quote Modal -->
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>معاينة عرض السعر الرسمي (للعميل)</h3>
+        <button class="close-btn" id="closePrintModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body" id="printContent"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="copyQuoteWaBtn">نسخ رسالة واتساب للعميل</button>
+        <button class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -5,12 +5,26 @@
 
   function todayPlus(days) {
     const d = new Date();
+    d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function nextQuoteId() {
+    const maxNum = state.quotes.reduce((max, q) => {
+      const m = String(q.id || "").match(/(\d+)$/);
+      const n = m ? Number(m[1]) : 0;
+      return n > max ? n : max;
+    }, 305);
+    return `QT-${maxNum + 1}`;
   }
 
   function getSeedData() {
     return {
+      minMargin: 15,
       catalog: [
         { id: "c1", name: "توريد وتركيب مكيف سبليت 18 ألف وحدة", cost: 1650, price: 2250 },
         { id: "c2", name: "صيانة وتنظيف مكيف سبليت (وحدة واحدة)", cost: 70, price: 150 },
@@ -110,7 +124,13 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.minMargin !== "number" || Number.isNaN(parsed.minMargin)) {
+          parsed.minMargin = 15;
+        }
+        return parsed;
+      }
     } catch (_) {}
     const seed = getSeedData();
     saveState(seed);
@@ -123,6 +143,10 @@
 
   const fmtSAR = (n) => `${Math.round(Number(n || 0)).toLocaleString("en-US")} ر.س`;
   const fmtSARExact = (n) => `${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س`;
+  const fmtSARSmart = (n) => {
+    const v = Number(n || 0);
+    return Number.isInteger(v) ? fmtSAR(v) : fmtSARExact(v);
+  };
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -140,12 +164,13 @@
   function calcTotals(items, discount = 0, vatRate = 0.15) {
     const cost = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.cost || 0), 0);
     const subtotal = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.price || 0), 0);
-    const afterDiscount = Math.max(0, subtotal - Number(discount || 0));
+    const effectiveDiscount = Math.min(subtotal, Math.max(0, Number(discount || 0)));
+    const afterDiscount = Math.max(0, subtotal - effectiveDiscount);
     const vat = afterDiscount * Number(vatRate || 0);
     const grand = afterDiscount + vat;
     const profit = afterDiscount - cost;
     const marginPct = afterDiscount > 0 ? Math.round((profit / afterDiscount) * 100) : 0;
-    return { cost, subtotal, afterDiscount, vat, grand, profit, marginPct };
+    return { cost, subtotal, effectiveDiscount, afterDiscount, vat, grand, profit, marginPct };
   }
 
   function statusBadge(s) {
@@ -255,6 +280,11 @@
 
     document.getElementById("recentQuotesBody").innerHTML = state.quotes.slice(0, 5).map((q) => {
       const t = calcTotals(q.items, q.discount, q.vatRate);
+      const marginBadge = t.profit < 0
+        ? `<span class="badge b-rejected" style="margin-right:4px">خسارة</span>`
+        : t.marginPct < state.minMargin
+          ? `<span class="badge b-sent" style="margin-right:4px">دون الحد</span>`
+          : "";
       return `
         <tr>
           <td class="num cell-title">${escapeHtml(q.id)}</td>
@@ -262,7 +292,7 @@
           <td class="num">${escapeHtml(q.date)}</td>
           <td class="num">${fmtSAR(t.grand)}</td>
           <td class="num">${fmtSAR(t.profit)}</td>
-          <td class="num"><strong>${t.marginPct}%</strong></td>
+          <td class="num"><strong>${t.marginPct}%</strong>${marginBadge}</td>
           <td>${statusBadge(q.status)}</td>
         </tr>`;
     }).join("");
@@ -280,9 +310,9 @@
       <tr>
         <td><input class="input" data-item-idx="${i}" data-field="desc" value="${escapeHtml(it.desc)}" placeholder="وصف الخدمة أو الصنف" /></td>
         <td><input class="input num" type="number" min="1" data-item-idx="${i}" data-field="qty" value="${it.qty}" /></td>
-        <td><input class="input num" type="number" min="0" data-item-idx="${i}" data-field="cost" value="${it.cost}" /></td>
-        <td><input class="input num" type="number" min="0" data-item-idx="${i}" data-field="price" value="${it.price}" /></td>
-        <td class="num cell-title">${fmtSAR((it.qty || 0) * (it.price || 0))}</td>
+        <td><input class="input num" type="number" min="0" step="any" data-item-idx="${i}" data-field="cost" value="${it.cost}" /></td>
+        <td><input class="input num" type="number" min="0" step="any" data-item-idx="${i}" data-field="price" value="${it.price}" /></td>
+        <td class="num cell-title">${fmtSARSmart((it.qty || 0) * (it.price || 0))}</td>
         <td><button type="button" class="btn btn-danger btn-sm" data-remove-item="${i}">&times;</button></td>
       </tr>`).join("");
     updateBuilderSummary();
@@ -291,6 +321,7 @@
   function updateBuilderSummary() {
     const discount = Number(document.getElementById("qDiscount").value || 0);
     const vatRate = Number(document.getElementById("qVat").value || 0);
+    const minMargin = state.minMargin;
     const t = calcTotals(builderItems, discount, vatRate);
     document.getElementById("sumCost").textContent = fmtSARExact(t.cost);
     document.getElementById("sumSubtotal").textContent = fmtSARExact(t.subtotal);
@@ -301,22 +332,28 @@
 
     const card = document.getElementById("marginCard");
     const hint = document.getElementById("marginHint");
-    card.classList.remove("warn", "danger");
-    if (t.profit < 0) {
+    card.classList.remove("warn", "danger", "neutral");
+    if (t.subtotal === 0 && t.cost === 0) {
+      card.classList.add("neutral");
+      hint.textContent = "أضف بنود العرض لحساب صافي الربح وهامش الربحية.";
+    } else if (t.profit < 0) {
       card.classList.add("danger");
-      hint.textContent = "تحذير: هذا العرض يحقق خسارة! راجع الأسعار أو الخصم قبل الإرسال.";
-    } else if (t.marginPct < 15) {
+      hint.textContent = "تحذير: هذا العرض يحقق خسارة! راجع الأسعار أو الخصم قبل الاعتماد.";
+    } else if (t.marginPct < minMargin) {
       card.classList.add("warn");
-      hint.textContent = "تنبيه: هامش الربح منخفض (أقل من 15%) — لا يمنحك أماناً عند أي مصاريف طارئة.";
+      hint.textContent = `تنبيه: هامش الربح (${t.marginPct}%) أقل من الحد الذي حددته (${minMargin}%) — راجع التسعير قبل الاعتماد.`;
     } else {
-      hint.textContent = "هامش ربح ممتاز ومريح للتشغيل والمصاريف.";
+      hint.textContent = `هامش ربح ممتاز ويحقق الحد المطلوب (${minMargin}% فأكثر).`;
     }
   }
 
   function getCurrentBuilderQuote() {
     const existing = editingQuoteId ? state.quotes.find((q) => q.id === editingQuoteId) : null;
+    const cleanItems = builderItems
+      .filter((it) => it.desc.trim() || Number(it.price || 0) > 0)
+      .map((it) => ({ ...it, desc: it.desc.trim() }));
     return {
-      id: editingQuoteId || `QT-${310 + state.quotes.length}`,
+      id: editingQuoteId || nextQuoteId(),
       client: document.getElementById("qClient").value.trim() || "عميل غير محدد",
       phone: document.getElementById("qPhone").value.trim(),
       title: document.getElementById("qTitle").value.trim() || "عرض سعر توريد وتنفيذ",
@@ -324,9 +361,9 @@
       validity: Number(document.getElementById("qValidity").value || 14),
       status: document.getElementById("qStatus").value,
       vatRate: Number(document.getElementById("qVat").value || 0),
-      discount: Number(document.getElementById("qDiscount").value || 0),
+      discount: Math.max(0, Number(document.getElementById("qDiscount").value || 0)),
       notes: document.getElementById("qNotes").value.trim(),
-      items: builderItems.map((it) => ({ ...it }))
+      items: cleanItems
     };
   }
 
@@ -359,13 +396,18 @@
     document.getElementById("quotesTableBody").innerHTML = list.length
       ? list.map((q) => {
         const t = calcTotals(q.items, q.discount, q.vatRate);
+        const marginBadge = t.profit < 0
+          ? `<span class="badge b-rejected" style="margin-right:4px">خسارة</span>`
+          : t.marginPct < state.minMargin
+            ? `<span class="badge b-sent" style="margin-right:4px">دون الحد</span>`
+            : "";
         return `
           <tr>
             <td class="num cell-title">${escapeHtml(q.id)}</td>
             <td><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
             <td class="num">${escapeHtml(q.date)}</td>
             <td class="num cell-title">${fmtSAR(t.grand)}</td>
-            <td><div class="num">${fmtSAR(t.profit)}</div><div class="cell-sub">هامش ${t.marginPct}%</div></td>
+            <td><div class="num">${fmtSAR(t.profit)}</div><div class="cell-sub">هامش ${t.marginPct}%${marginBadge}</div></td>
             <td>
               <select class="select" style="padding:4px 8px;font-size:0.8rem;width:auto" data-quick-qstatus="${q.id}">
                 ${["مسودة", "مرسل", "مقبول", "مرفوض"].map((s) => `<option value="${s}" ${q.status === s ? "selected" : ""}>${s}</option>`).join("")}
@@ -402,7 +444,8 @@
 
   function openQuotePreview(q) {
     previewQuoteObj = q;
-    const t = calcTotals(q.items, q.discount, q.vatRate);
+    const printableItems = (q.items || []).filter((it) => it.desc.trim() || Number(it.price || 0) > 0);
+    const t = calcTotals(printableItems, q.discount, q.vatRate);
     document.getElementById("printContent").innerHTML = `
       <div class="quote-doc">
         <div class="quote-doc-head">
@@ -433,20 +476,20 @@
               </tr>
             </thead>
             <tbody>
-              ${q.items.map((it, idx) => `
+              ${printableItems.length ? printableItems.map((it, idx) => `
                 <tr>
                   <td class="num">${idx + 1}</td>
-                  <td>${escapeHtml(it.desc)}</td>
+                  <td>${escapeHtml(it.desc || "بند بدون وصف")}</td>
                   <td class="num">${it.qty}</td>
                   <td class="num">${fmtSARExact(it.price)}</td>
                   <td class="num">${fmtSARExact((it.qty || 0) * (it.price || 0))}</td>
-                </tr>`).join("")}
+                </tr>`).join("") : `<tr><td colspan="5" class="empty-state">لا توجد بنود مضافة في هذا العرض بعد.</td></tr>`}
             </tbody>
           </table>
         </div>
         <div class="quote-totals">
           <div><span>المجموع قبل الضريبة</span><span class="num">${fmtSARExact(t.subtotal)}</span></div>
-          ${q.discount > 0 ? `<div><span>الخصم</span><span class="num">- ${fmtSARExact(q.discount)}</span></div>` : ""}
+          ${t.effectiveDiscount > 0 ? `<div><span>الخصم</span><span class="num">- ${fmtSARExact(t.effectiveDiscount)}</span></div>` : ""}
           ${q.vatRate > 0 ? `<div><span>ضريبة القيمة المضافة (15%)</span><span class="num">${fmtSARExact(t.vat)}</span></div>` : ""}
           <div class="grand"><span>الإجمالي النهائي</span><span class="num">${fmtSARExact(t.grand)}</span></div>
         </div>
@@ -497,6 +540,7 @@
   }
 
   function renderAll() {
+    document.getElementById("minMarginInput").value = state.minMargin;
     renderDashboard();
     renderQuotesTable();
     renderCatalog();
@@ -543,7 +587,7 @@
     builderItems[idx][field] = field === "desc" ? e.target.value : Number(e.target.value || 0);
     const row = e.target.closest("tr");
     if (row && field !== "desc") {
-      row.children[4].textContent = fmtSAR((builderItems[idx].qty || 0) * (builderItems[idx].price || 0));
+      row.children[4].textContent = fmtSARSmart((builderItems[idx].qty || 0) * (builderItems[idx].price || 0));
     }
     updateBuilderSummary();
   });
@@ -557,8 +601,24 @@
   });
   document.getElementById("qDiscount").addEventListener("input", updateBuilderSummary);
   document.getElementById("qVat").addEventListener("change", updateBuilderSummary);
+  ["input", "change"].forEach((evt) => {
+    document.getElementById("minMarginInput").addEventListener(evt, (e) => {
+      const val = Math.min(90, Math.max(0, Number(e.target.value || 0)));
+      state.minMargin = val;
+      saveState();
+      updateBuilderSummary();
+      renderDashboard();
+      renderQuotesTable();
+    });
+  });
 
   document.getElementById("saveQuoteBtn").addEventListener("click", () => {
+    const clientInput = document.getElementById("qClient");
+    if (!clientInput.value.trim()) {
+      showToast("أدخل اسم العميل أو المنشأة قبل حفظ العرض");
+      clientInput.focus();
+      return;
+    }
     if (!builderItems.some((it) => it.desc.trim())) {
       showToast("أضف بنداً واحداً على الأقل مع وصفه");
       return;
@@ -573,6 +633,7 @@
       showToast(`تم حفظ عرض السعر ${q.id} في السجل`);
     }
     editingQuoteId = q.id;
+    document.getElementById("builderTitle").textContent = `تعديل عرض السعر ${q.id}`;
     saveState();
     renderDashboard();
     renderQuotesTable();
@@ -587,7 +648,7 @@
   });
   document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
   document.getElementById("copyQuoteWaBtn").addEventListener("click", () => {
-    if (previewQuoteObj) copyText(buildWhatsappText(previewQuoteObj), "تم نسخ رسالة العرض — جاهزة للصق في واتساب");
+    if (previewQuoteObj) copyText(buildWhatsappText(previewQuoteObj), "تم نسخ رسالة العرض — يمكنك لصقها مباشرة في واتساب");
   });
 
   document.getElementById("quoteSearch").addEventListener("input", renderQuotesTable);
@@ -630,7 +691,12 @@
     const dBtn = e.target.closest("[data-del-q]");
     if (dBtn) {
       const id = dBtn.dataset.delQ;
+      if (!window.confirm(`هل أنت متأكد من حذف عرض السعر ${id}؟`)) return;
       state.quotes = state.quotes.filter((x) => x.id !== id);
+      if (editingQuoteId === id) {
+        editingQuoteId = null;
+        document.getElementById("builderTitle").textContent = "إنشاء عرض سعر جديد";
+      }
       saveState();
       renderDashboard();
       renderQuotesTable();
@@ -639,6 +705,8 @@
     }
     const dcBtn = e.target.closest("[data-del-cat]");
     if (dcBtn) {
+      const cat = state.catalog.find((x) => x.id === dcBtn.dataset.delCat);
+      if (cat && !window.confirm(`هل أنت متأكد من حذف «${cat.name}» من الدليل؟`)) return;
       state.catalog = state.catalog.filter((x) => x.id !== dcBtn.dataset.delCat);
       saveState();
       renderCatalog();
@@ -653,11 +721,21 @@
       const q = state.quotes.find((x) => x.id === sel.dataset.quickQstatus);
       if (q) {
         q.status = sel.value;
+        if (editingQuoteId === q.id) {
+          document.getElementById("qStatus").value = q.status;
+        }
         saveState();
         renderDashboard();
         renderQuotesTable();
         showToast(`تم تحديث حالة ${q.id} إلى «${q.status}»`);
       }
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.getElementById("printModal").classList.remove("open", "print-active");
+      closeMobileSidebar();
     }
   });
 

@@ -50,8 +50,8 @@
 
       <div class="sidebar-footer">
         <div class="demo-pill">
-          <strong>نموذج تجريبي ببيانات وهمية</strong><br/>
-          أي تعديل يُحفظ داخل متصفحك فقط لتسهيل التجربة.
+          <strong>نموذج تجريبي — يُخصّص لكل منشأة</strong><br/>
+          يُصمّم وفق إجراءات عمل مؤسستك. التعديلات هنا تُحفظ محلياً في متصفحك فقط.
         </div>
         <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
         <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
@@ -67,7 +67,7 @@
           </button>
           <div>
             <h2 id="pageTitle">لوحة المالك</h2>
-            <div class="topbar-sub">مؤسسة ركيزة للصيانة والتشغيل (بيانات وهمية للعرض)</div>
+            <div class="topbar-sub">مؤسسة ركيزة للصيانة والتشغيل — نموذج تجريبي يُخصّص وفق إجراءات منشأتك</div>
           </div>
         </div>
         <div class="topbar-actions">
@@ -122,7 +122,7 @@
                     <th>الفني</th>
                     <th>الأولوية</th>
                     <th>الحالة</th>
-                    <th>التكلفة التقديرية</th>
+                    <th>المبلغ التقديري</th>
                   </tr>
                 </thead>
                 <tbody id="recentOrdersBody"></tbody>
@@ -139,6 +139,7 @@
                 <input class="input search-input" type="search" id="orderSearch" placeholder="ابحث باسم العميل، الموقع، رقم الأمر، أو نوع العطل..." />
                 <select class="select" id="statusFilter">
                   <option value="all">كل الحالات</option>
+                  <option value="overdue">متأخرة عن الموعد</option>
                   <option value="جديد">جديد</option>
                   <option value="قيد التنفيذ">قيد التنفيذ</option>
                   <option value="مؤجل">مؤجل</option>
@@ -307,12 +308,12 @@
               <input class="input" id="ctClient" required placeholder="مثال: مجمع المروة التجاري" />
             </div>
             <div class="field">
-              <label for="ctLocation">الموقع *</label>
-              <input class="input" id="ctLocation" required placeholder="مثال: طريق الملك فهد - الرياض" />
+              <label for="ctPhone">رقم جوال العميل</label>
+              <input class="input num" id="ctPhone" dir="ltr" placeholder="05XXXXXXXX" />
             </div>
             <div class="field">
-              <label for="ctScope">نطاق العقد</label>
-              <input class="input" id="ctScope" required placeholder="صيانة 24 وحدة تكييف + كهرباء" />
+              <label for="ctLocation">الموقع *</label>
+              <input class="input" id="ctLocation" required placeholder="مثال: طريق الملك فهد - الرياض" />
             </div>
             <div class="field">
               <label for="ctValue">قيمة العقد السنوية (ريال)</label>
@@ -325,6 +326,10 @@
             <div class="field">
               <label for="ctEndDate">تاريخ انتهاء العقد *</label>
               <input class="input num" type="date" id="ctEndDate" required />
+            </div>
+            <div class="field full">
+              <label for="ctScope">نطاق العقد *</label>
+              <input class="input" id="ctScope" required placeholder="صيانة 24 وحدة تكييف + كهرباء" />
             </div>
           </div>
         </div>

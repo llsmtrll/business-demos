@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حوّل أعمالك اليومية إلى عمليات أكثر كفاءة وربحية | نماذج عملية</title>
+  <title>حوّل أعمالك اليومية إلى عمليات أكثر كفاءة وربحية | نماذج عملية مخصصة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,6 +14,10 @@
       --teal: #0d9488;
       --teal-dark: #0f766e;
       --blue: #1d4ed8;
+      --emerald: #047857;
+      --emerald-dark: #065f46;
+      --amber: #b45309;
+      --amber-dark: #92400e;
       --bg: #f3f6fa;
       --surface: #ffffff;
       --text: #0f172a;
@@ -28,6 +32,8 @@
       color: var(--text);
       line-height: 1.72;
     }
+    button, input, textarea { font-family: inherit; font-size: inherit; }
+
     .hero {
       background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 62%, #114b5b 100%);
       color: #fff;
@@ -46,7 +52,7 @@
       pointer-events: none;
     }
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
       position: relative;
       z-index: 1;
@@ -98,7 +104,7 @@
       border: 1px solid rgba(255,255,255,0.18);
       border-radius: 14px;
       padding: 14px 16px;
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       font-weight: 600;
       color: #f8fafc;
     }
@@ -114,7 +120,7 @@
     }
 
     main {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: -40px auto 52px;
       padding: 0 20px;
       position: relative;
@@ -125,7 +131,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px 22px;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
       box-shadow: 0 6px 18px rgba(15, 41, 66, 0.05);
       display: flex;
       flex-wrap: wrap;
@@ -138,8 +144,11 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 24px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--surface);
@@ -170,6 +179,8 @@
     }
     .icon-teal { background: linear-gradient(135deg, #0d9488, #0f766e); }
     .icon-blue { background: linear-gradient(135deg, #1d4ed8, #1e3a8a); }
+    .icon-emerald { background: linear-gradient(135deg, #059669, #065f46); }
+    .icon-amber { background: linear-gradient(135deg, #d97706, #92400e); }
     .tag {
       display: inline-block;
       font-size: 0.78rem;
@@ -180,15 +191,17 @@
     }
     .tag-teal { background: #ccfbf1; color: #0f766e; }
     .tag-blue { background: #dbeafe; color: #1e40af; }
+    .tag-emerald { background: #d1fae5; color: #065f46; }
+    .tag-amber { background: #fef3c7; color: #92400e; }
     .card h2 {
-      font-size: 1.28rem;
+      font-size: 1.25rem;
       color: var(--navy);
       margin-bottom: 10px;
       line-height: 1.4;
     }
     .card p {
       color: var(--muted);
-      font-size: 0.96rem;
+      font-size: 0.95rem;
     }
     .card-body {
       padding: 20px 24px 24px;
@@ -212,7 +225,7 @@
       display: flex;
       align-items: flex-start;
       gap: 9px;
-      font-size: 0.93rem;
+      font-size: 0.92rem;
       color: #24364b;
     }
     .features li svg {
@@ -221,6 +234,9 @@
       color: var(--teal);
     }
     .card-blue .features li svg { color: var(--blue); }
+    .card-emerald .features li svg { color: var(--emerald); }
+    .card-amber .features li svg { color: var(--amber); }
+
     .btn {
       margin-top: auto;
       display: inline-flex;
@@ -229,7 +245,7 @@
       gap: 8px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       padding: 13px 18px;
       border-radius: 12px;
       transition: background 0.15s ease;
@@ -239,6 +255,10 @@
     .btn-teal:hover { background: var(--teal-dark); }
     .btn-blue { background: var(--blue); color: #fff; }
     .btn-blue:hover { background: #1e40af; }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: var(--emerald-dark); }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber:hover { background: var(--amber-dark); }
 
     .value-section {
       margin-top: 34px;
@@ -288,67 +308,101 @@
       color: #334155;
     }
 
+    /* Contact Section with Hidden Email Form */
     .cta-box {
       margin-top: 28px;
       background: linear-gradient(135deg, var(--navy) 0%, #163a5c 100%);
       color: #fff;
       border-radius: 20px;
-      padding: 32px 28px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
+      padding: 34px 28px;
+      display: grid;
+      grid-template-columns: 0.95fr 1.15fr;
+      gap: 28px;
+      align-items: start;
     }
-    .cta-content { max-width: 600px; }
-    .cta-box h3 { font-size: 1.38rem; margin-bottom: 8px; }
-    .cta-box p { color: rgba(255,255,255,0.86); font-size: 0.97rem; margin-bottom: 10px; }
-    .cta-sub { color: #5eead4; font-weight: 600; font-size: 0.95rem; }
-    .cta-actions {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
+    @media (max-width: 860px) {
+      .cta-box { grid-template-columns: 1fr; }
+    }
+    .cta-box h3 { font-size: 1.45rem; margin-bottom: 10px; line-height: 1.35; }
+    .cta-box p { color: rgba(255,255,255,0.88); font-size: 0.97rem; margin-bottom: 14px; }
+    .privacy-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+    }
+
+    .contact-form {
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 16px;
+      padding: 22px;
+      display: grid;
       gap: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    .field { display: grid; gap: 4px; }
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .field input:focus, .field textarea:focus {
+      background: #fff;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(13,148,136,0.14);
     }
     .cta-btn {
       background: var(--teal);
       color: #fff;
-      padding: 13px 24px;
+      padding: 13px 22px;
       border-radius: 12px;
       font-size: 0.96rem;
       font-weight: 700;
-      text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       border: none;
       cursor: pointer;
-      transition: background 0.15s ease;
-      white-space: nowrap;
+      transition: background 0.15s ease, opacity 0.15s ease;
     }
     .cta-btn:hover { background: var(--teal-dark); }
-    .contact-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .contact-chip {
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.24);
-      color: #fff;
-      padding: 8px 14px;
+    .cta-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .form-status {
+      display: none;
       border-radius: 10px;
-      font-size: 0.86rem;
+      padding: 10px 13px;
+      font-size: 0.88rem;
       font-weight: 500;
-      text-decoration: none;
     }
-    #contact-info:target .contact-chip {
-      border-color: #5eead4;
-      background: rgba(45, 212, 191, 0.22);
-      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25);
-    }
-    .contact-sep { color: rgba(255,255,255,0.5); font-weight: 700; }
+    .form-status.show { display: block; }
+    .form-status.ok { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+    .form-status.err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
     footer {
       text-align: center;
@@ -360,9 +414,7 @@
       .hero { padding: 40px 16px 66px; }
       main { padding: 0 14px; }
       .value-section, .cta-box { padding: 22px 18px; }
-      .cta-actions { align-items: stretch; width: 100%; }
-      .cta-btn { justify-content: center; }
-      .contact-sep { display: none; }
+      .contact-form { padding: 18px; }
     }
   </style>
 </head>
@@ -409,11 +461,11 @@
   <main>
     <div class="section-intro">
       <strong>نماذج عملية لتوضيح أسلوبنا في بناء الحلول</strong>
-      <span>أمثلة تفاعلية ببيانات تجريبية توضّح كيف نصمّم لكل مؤسسة حلولاً مخصصة تناسب طبيعة عملها بدلاً من البرامج النمطية.</span>
+      <span>أمثلة تفاعلية ببيانات تجريبية توضّح كيف نصمّم لكل مؤسسة حلولاً مخصصة تعالج نقاط الألم الفعلية بدلاً من البرامج النمطية.</span>
     </div>
 
     <section class="grid">
-      <!-- App 1 -->
+      <!-- Solution 1: Operations & Maintenance -->
       <article class="card">
         <div class="card-top">
           <div class="icon-box icon-teal" aria-hidden="true">
@@ -422,7 +474,7 @@
             </svg>
           </div>
           <span class="tag tag-teal">إدارة التشغيل والصيانة</span>
-          <h2>ركيزة | إدارة تشغيل أكثر تنظيماً وكفاءة.</h2>
+          <h2>إدارة تشغيل وصيانة أكثر تنظيماً وكفاءة.</h2>
           <p>نظّم أعمال الصيانة والتشغيل والمهام الميدانية من مكان واحد. تابع أداء فريقك، وراقب حالة الطلبات، وجدول الصيانة الدورية، وقلّل الوقت الضائع بين استقبال الطلب وتنفيذه.</p>
         </div>
         <div class="card-body">
@@ -445,14 +497,14 @@
               <span>تقارير تشغيلية واضحة مع إمكانية تصدير PDF وExcel.</span>
             </li>
           </ul>
-          <a class="btn btn-teal" href="./rakiza-maintenance/index.html">
-            <span>اكتشف كيف ينظّم ركيزة عملياتك.</span>
+          <a class="btn btn-teal" href="./ops-maintenance/index.html">
+            <span>استعرض نموذج إدارة التشغيل والصيانة.</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </a>
         </div>
       </article>
 
-      <!-- App 2 -->
+      <!-- Solution 2: Pricing & Margins -->
       <article class="card card-blue">
         <div class="card-top">
           <div class="icon-box icon-blue" aria-hidden="true">
@@ -465,7 +517,7 @@
             </svg>
           </div>
           <span class="tag tag-blue">المبيعات والربحية</span>
-          <h2>مدار | تسعير أدق وسيطرة أفضل على الأرباح.</h2>
+          <h2>تسعير أدق وسيطرة أفضل على الأرباح.</h2>
           <p>لا تترك تسعير خدماتك للتقدير الشخصي. أنشئ عروض أسعار احترافية، واحسب التكاليف وهوامش الربح تلقائياً، وتابع عروضك التجارية من الإرسال حتى القبول.</p>
         </div>
         <div class="card-body">
@@ -488,8 +540,90 @@
               <span>متابعة حالة العروض وإصدار ملفات PDF منسّقة للمشاركة المباشرة.</span>
             </li>
           </ul>
-          <a class="btn btn-blue" href="./madar-quotes/index.html">
-            <span>اكتشف كيف يساعدك مدار على حماية أرباحك.</span>
+          <a class="btn btn-blue" href="./pricing-margins/index.html">
+            <span>استعرض نموذج التسعير وحماية الأرباح.</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </a>
+        </div>
+      </article>
+
+      <!-- Solution 3: Receivables & Cashflow -->
+      <article class="card card-emerald">
+        <div class="card-top">
+          <div class="icon-box icon-emerald" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <line x1="2" y1="10" x2="22" y2="10"/>
+              <path d="M6 15h4"/>
+            </svg>
+          </div>
+          <span class="tag tag-emerald">الذمم والسيولة النقدية</span>
+          <h2>كشف المتأخرات وحماية السيولة قبل العجز.</h2>
+          <p>لا تدع مبيعاتك تتجمد في فواتير مؤجلة دون متابعة. راقب أعمار الذمم، واكتشف تركّز المخاطر، وتوقّع فجوة السيولة قبل وقوعها بشهر.</p>
+        </div>
+        <div class="card-body">
+          <div class="outcome-label">ماذا يحقق لمنشأتك؟</div>
+          <ul class="features">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>تحليل أعمار الذمم وكشف المبالغ المتأخرة لأكثر من 60 و90 يوماً.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>توقّع صافي السيولة لـ 30 يوماً بمقارنة المتحصّلات مع الالتزامات.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>كشف وعود السداد المكسورة وتركّز الخطر لدى كبار العملاء.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>رسائل مطالبة متدرجة وكشوف حساب منسّقة للمشاركة السريعة.</span>
+            </li>
+          </ul>
+          <a class="btn btn-emerald" href="./receivables-cashflow/index.html">
+            <span>استعرض نموذج مراقبة الذمم والسيولة.</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </a>
+        </div>
+      </article>
+
+      <!-- Solution 4: Compliance & Renewals Radar -->
+      <article class="card card-amber">
+        <div class="card-top">
+          <div class="icon-box icon-amber" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M12 8v4"/>
+              <path d="M12 16h.01"/>
+            </svg>
+          </div>
+          <span class="tag tag-amber">الالتزامات والعمالة والأسطول</span>
+          <h2>تفادي الغرامات وإيقاف الخدمات قبل موعدها.</h2>
+          <p>نسيان تجديد إقامة أو رخصة أو فحص دوري قد يوقف أعمالك ويكلفك غرامات متراكمة. اجمع كل مواعيد التراخيص والعمالة والمركبات في رادار واحد.</p>
+        </div>
+        <div class="card-body">
+          <div class="outcome-label">ماذا يحقق لمنشأتك؟</div>
+          <ul class="features">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>رادار واضح للوثائق المنتهية والمقبلة على الانتهاء خلال 30 يوماً.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>تنبيهات مبكرة للمستندات التي قد تسبّب إيقاف الخدمات أو تعطيل العمل.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>حساب ميزانية التجديدات القادمة وتقدير مخاطر الغرامات المحتملة.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>توزيع المسؤوليات وتصدير قائمة المهام العاجلة وتقرير تنفيذي PDF.</span>
+            </li>
+          </ul>
+          <a class="btn btn-amber" href="./compliance-radar/index.html">
+            <span>استعرض نموذج رادار الالتزامات والتجديدات.</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </a>
         </div>
@@ -521,27 +655,107 @@
     </section>
 
     <section class="cta-box" id="contact">
-      <div class="cta-content">
+      <div>
         <h3>أين تهدر منشأتك الوقت والمال؟</h3>
         <p>قد تكون هناك عمليات يومية تستهلك موارد منشأتك دون أن تلاحظ. أخبرنا عن التحديات التي تواجهك، وسنعمل معك على تصميم حل رقمي يساعدك على تحسين الكفاءة وتقليل الهدر.</p>
-      </div>
-      <div class="cta-actions">
-        <a class="cta-btn" href="#contact-info">
-          <span>ناقش احتياجات منشأتك معنا.</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-        </a>
-        <div class="contact-row" id="contact-info">
-          <!-- عدّل رقم التواصل والبريد الإلكتروني هنا قبل المشاركة -->
-          <span class="contact-chip" dir="ltr">[رقم التواصل]</span>
-          <span class="contact-sep" aria-hidden="true">·</span>
-          <span class="contact-chip" dir="ltr">[البريد الإلكتروني]</span>
+        <div class="privacy-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>تُرسل رسالتك مباشرة وبسرية عبر نموذج التواصل الآمن.</span>
         </div>
       </div>
+
+      <form class="contact-form" id="contactForm" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <label for="cfName">الاسم *</label>
+            <input id="cfName" name="name" type="text" required placeholder="مثال: عبدالله المطيري" />
+          </div>
+          <div class="field">
+            <label for="cfCompany">اسم المنشأة</label>
+            <input id="cfCompany" name="company" type="text" placeholder="مثال: مؤسسة الأفق للصيانة" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="cfPhone">رقم الجوال *</label>
+            <input id="cfPhone" name="phone" type="tel" dir="ltr" required placeholder="05XXXXXXXX" />
+          </div>
+          <div class="field">
+            <label for="cfEmail">البريد الإلكتروني (اختياري)</label>
+            <input id="cfEmail" name="email" type="email" dir="ltr" placeholder="name@company.sa" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfChallenge">ما التحدي أو العملية التي ترغب بتحسينها؟ *</label>
+          <textarea id="cfChallenge" name="challenge" rows="3" required placeholder="اكتب بإيجاز المشكلة أو العملية التي تستهلك وقتكم أو تسبّب هدراً مالياً..."></textarea>
+        </div>
+        <!-- Honeypot ضد الرسائل الآلية -->
+        <input type="text" name="website" id="cfWebsite" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />
+        <button class="cta-btn" type="submit" id="contactSubmitBtn">
+          <span>ناقش احتياجات منشأتك معنا</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <div class="form-status" id="contactStatus" role="status"></div>
+      </form>
     </section>
   </main>
 
   <footer>
     حلول رقمية مخصصة لكل منشأة لتحسين كفاءة التشغيل والربحية في السعودية — نماذج عرض تفاعلية.
   </footer>
+
+  <script>
+    (function () {
+      const form = document.getElementById("contactForm");
+      const statusEl = document.getElementById("contactStatus");
+      const submitBtn = document.getElementById("contactSubmitBtn");
+
+      function showStatus(msg, isOk) {
+        statusEl.textContent = msg;
+        statusEl.className = "form-status show " + (isOk ? "ok" : "err");
+      }
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const payload = {
+          name: document.getElementById("cfName").value.trim(),
+          company: document.getElementById("cfCompany").value.trim(),
+          phone: document.getElementById("cfPhone").value.trim(),
+          email: document.getElementById("cfEmail").value.trim(),
+          challenge: document.getElementById("cfChallenge").value.trim(),
+          website: document.getElementById("cfWebsite").value.trim()
+        };
+
+        if (!payload.name || !payload.phone || !payload.challenge) {
+          showStatus("يرجى تعبئة الاسم ورقم الجوال ووصف التحدي المطلوب.", false);
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.querySelector("span").textContent = "جارٍ الإرسال...";
+        statusEl.className = "form-status";
+
+        try {
+          const res = await fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            showStatus(data.message || "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
+            form.reset();
+          } else {
+            showStatus(data.message || "تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.", false);
+          }
+        } catch (_) {
+          showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى التأكد من تفعيل الموقع عبر Cloudflare Pages.", false);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.querySelector("span").textContent = "ناقش احتياجات منشأتك معنا";
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -250,7 +250,13 @@ tbody tr:hover { background: #f8fbfd; }
 .margin-card.danger {
   background: var(--red-soft); color: #991b1b; border-color: #fecaca;
 }
+.margin-card.neutral {
+  background: #f1f5f9; color: #334155; border-color: #cbd5e1;
+}
 .margin-card strong { font-size: 1.15rem; }
+.catalog-pricing-row {
+  display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end;
+}
 
 /* Badges */
 .badge {
@@ -348,9 +354,13 @@ tbody tr:hover { background: #f8fbfd; }
   .content { padding: 16px 14px 36px; }
   .form-grid, .quote-doc-meta { grid-template-columns: 1fr; }
 }
+@media (max-width: 560px) {
+  .catalog-pricing-row { grid-template-columns: 1fr 1fr; }
+  .catalog-pricing-row button { grid-column: 1 / -1; }
+}
 @media print {
   body { background: #fff; }
-  .sidebar, .topbar, .content, .toast, .modal-header, .modal-footer, .sidebar-overlay { display: none !important; }
+  .app-shell, .sidebar, .topbar, .content, .toast, .modal-header, .modal-footer, .sidebar-overlay { display: none !important; }
   .modal-backdrop { position: static; background: none; padding: 0; display: block !important; }
   .modal-backdrop:not(.print-active) { display: none !important; }
   .modal { box-shadow: none; max-width: 100%; max-height: none; border-radius: 0; }

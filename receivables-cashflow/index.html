@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مراقبة الذمم الآجلة والسيولة | نموذج تطبيقي مخصص</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <line x1="2" y1="10" x2="22" y2="10"/>
+            <path d="M6 15h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>الذمم والسيولة</h1>
+          <span>مراقبة التحصيل والتدفق النقدي</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>لوحة السيولة والمخاطر</span>
+        </button>
+        <button class="nav-btn" data-view="register">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>سجل الذمم والتحصيل</span>
+          <span class="nav-badge num" id="overdueBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="obligations">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>الالتزامات النقدية القادمة</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill">
+          <strong>نموذج تجريبي — يُخصّص لكل منشأة</strong><br/>
+          يُصمّم وفق سياسة التحصيل والأجل في مؤسستك. التعديلات هنا تُحفظ محلياً في متصفحك فقط.
+        </div>
+        <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="فتح القائمة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle">لوحة السيولة والمخاطر</h2>
+            <div class="topbar-sub">مثال تطبيقي لحماية السيولة والتحصيل — يُخصّص باسم وهيكلة منشأتك</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="exportCsvBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تصدير Excel</span>
+          </button>
+          <button class="btn btn-primary" id="newRecBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>مطالبة جديدة</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- View 1: Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="risk-banner" id="cashDeficitBanner" style="display:none"></div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header"><h3>تحليل أعمار الذمم</h3></div>
+              <div class="panel-body"><div class="bar-list" id="agingBars"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><h3>إنذارات السيولة والتحصيل</h3></div>
+              <div class="panel-body"><div class="alert-list" id="riskAlerts"></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>أولويات التحصيل العاجلة</h3>
+              <button class="btn btn-secondary btn-sm" id="gotoRegisterBtn">عرض السجل الكامل</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>رقم المطالبة</th>
+                    <th>العميل / المشروع</th>
+                    <th>العمر</th>
+                    <th>المبلغ المتبقي</th>
+                    <th>وعد السداد</th>
+                    <th>المرحلة</th>
+                    <th>إجراء سريع</th>
+                  </tr>
+                </thead>
+                <tbody id="priorityBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Receivables Register -->
+        <section class="view" id="view-register">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="filters">
+                <input class="input search-input" type="search" id="recSearch" placeholder="ابحث باسم العميل، رقم المطالبة، أو المشروع..." />
+                <select class="select" id="agingFilter">
+                  <option value="all">كل الحالات والأعمار</option>
+                  <option value="overdue60">متأخرة أكثر من 60 يوماً</option>
+                  <option value="broken_promise">وعد سداد مكسور</option>
+                  <option value="0-30">0–30 يوماً (ضمن المهلة)</option>
+                  <option value="31-60">31–60 يوماً (متأخر)</option>
+                  <option value="61-90">61–90 يوماً (مرتفع الخطورة)</option>
+                  <option value="90+">+90 يوماً (خطر تعثّر)</option>
+                  <option value="paid">مسدّدة بالكامل</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>سجل الذمم والتحصيل (<span class="num" id="filteredCount">0</span>)</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>رقم المطالبة</th>
+                    <th>العميل والمشروع</th>
+                    <th>تاريخ الاستحقاق والعمر</th>
+                    <th>إجمالي / المتبقي</th>
+                    <th>وعد السداد</th>
+                    <th>مرحلة التصعيد</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="registerTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: 30-Day Obligations -->
+        <section class="view" id="view-obligations">
+          <div class="forecast-grid" id="forecastSummary"></div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>إضافة التزام نقدي قادم (خلال 30 يوماً)</h3>
+              <span class="cell-sub">رواتب، إيجارات، دفعات موردين، ومصاريف تشغيل ثابتة</span>
+            </div>
+            <div class="panel-body">
+              <form id="obForm" class="ob-form-grid">
+                <div class="field">
+                  <label for="obTitle">وصف الالتزام *</label>
+                  <input class="input" id="obTitle" required placeholder="مثال: دفعة مورد خامات الألمنيوم" />
+                </div>
+                <div class="field">
+                  <label for="obCategory">التصنيف</label>
+                  <select class="select" id="obCategory">
+                    <option value="رواتب وأجور">رواتب وأجور</option>
+                    <option value="إيجار ومرافق">إيجار ومرافق</option>
+                    <option value="موردون وخامات">موردون وخامات</option>
+                    <option value="مصاريف تشغيل">مصاريف تشغيل</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="obDueDate">تاريخ الاستحقاق *</label>
+                  <input class="input num" type="date" id="obDueDate" required />
+                </div>
+                <div class="field">
+                  <label for="obAmount">المبلغ (ر.س) *</label>
+                  <input class="input num" type="number" min="1" step="any" id="obAmount" required placeholder="0" />
+                </div>
+                <button type="submit" class="btn btn-primary ob-submit">إضافة الالتزام</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>جدول الالتزامات النقدية القادمة</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>الالتزام</th>
+                    <th>التصنيف</th>
+                    <th>تاريخ الاستحقاق</th>
+                    <th>المبلغ</th>
+                    <th>حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="obligationsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Receivable -->
+  <div class="modal-backdrop" id="recModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+      <div class="modal-header">
+        <h3 id="recModalTitle">إضافة مطالبة جديدة</h3>
+        <button class="close-btn" data-close="recModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="recForm">
+        <div class="modal-body">
+          <input type="hidden" id="rcId" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="rcClient">اسم العميل / المنشأة *</label>
+              <input class="input" id="rcClient" required placeholder="مثال: مؤسسة الأفق للمقاولات" />
+            </div>
+            <div class="field">
+              <label for="rcPhone">رقم جوال المسؤول المالي</label>
+              <input class="input num" id="rcPhone" dir="ltr" placeholder="05XXXXXXXX" />
+            </div>
+            <div class="field full">
+              <label for="rcProject">المشروع / البيان *</label>
+              <input class="input" id="rcProject" required placeholder="مثال: توريد وتركيب واجهات المرحلة الثانية" />
+            </div>
+            <div class="field">
+              <label for="rcTotal">إجمالي المطالبة (ر.س) *</label>
+              <input class="input num" type="number" min="1" step="any" id="rcTotal" required />
+            </div>
+            <div class="field">
+              <label for="rcPaid">المحصّل حتى الآن (ر.س)</label>
+              <input class="input num" type="number" min="0" step="any" id="rcPaid" value="0" />
+            </div>
+            <div class="field">
+              <label for="rcDueDate">تاريخ الاستحقاق *</label>
+              <input class="input num" type="date" id="rcDueDate" required />
+            </div>
+            <div class="field">
+              <label for="rcPromiseDate">تاريخ وعد السداد (إن وُجد)</label>
+              <input class="input num" type="date" id="rcPromiseDate" />
+            </div>
+            <div class="field">
+              <label for="rcExpectedIn30">ضمن المتحصّلات المتوقعة خلال 30 يوماً؟</label>
+              <select class="select" id="rcExpectedIn30">
+                <option value="yes">نعم — متوقّع تحصيله خلال 30 يوماً</option>
+                <option value="no">لا — مؤجّل أو متعثّر</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rcStage">مرحلة التصعيد</label>
+              <select class="select" id="rcStage">
+                <option value="متابعة اعتيادية">متابعة اعتيادية</option>
+                <option value="تذكير ودي">تذكير ودي</option>
+                <option value="مطالبة رسمية">مطالبة رسمية</option>
+                <option value="إشعار نهائي">إشعار نهائي</option>
+                <option value="محصّل">محصّل</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="rcNotes">ملاحظات داخلية عن حالة السداد</label>
+              <textarea class="textarea" id="rcNotes" rows="2" placeholder="مثال: أفاد المحاسب بتحويل الدفعة يوم الخميس القادم..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="recModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ المطالبة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Record Payment -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>تسجيل دفعة محصّلة</h3>
+        <button class="close-btn" data-close="payModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="payForm">
+        <div class="modal-body">
+          <input type="hidden" id="payRecId" />
+          <div class="pay-summary" id="paySummary"></div>
+          <div class="field">
+            <label for="payAmount">المبلغ المحصّل الآن (ر.س) *</label>
+            <input class="input num" type="number" min="1" step="any" id="payAmount" required />
+          </div>
+          <div class="field">
+            <label for="payNote">مرجع الحوالة / ملاحظة</label>
+            <input class="input" id="payNote" placeholder="مثال: حوالة بنكية — دفعة جزئية" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="payModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">اعتماد الدفعة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Printable Statement & Escalation WhatsApp -->
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>كشف مطالبة ورسالة تحصيل متدرجة</h3>
+        <button class="close-btn" data-close="printModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body" style="display:grid;gap:16px">
+        <div id="printContent"></div>
+        <div class="escalation-box">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+            <strong style="color:var(--navy);font-size:0.9rem">نبرة رسالة الواتساب:</strong>
+            <select class="select" id="waToneSelect" style="width:auto;min-width:170px">
+              <option value="friendly">1) تذكير ودي</option>
+              <option value="formal">2) مطالبة رسمية</option>
+              <option value="final">3) إشعار نهائي</option>
+            </select>
+          </div>
+          <textarea class="textarea" id="waPreviewText" rows="5" readonly></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="copyWaBtn">نسخ رسالة الواتساب</button>
+        <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

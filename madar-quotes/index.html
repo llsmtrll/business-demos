@@ -51,8 +51,8 @@
 
       <div class="sidebar-footer">
         <div class="demo-pill">
-          <strong>نموذج تجريبي ببيانات وهمية</strong><br/>
-          التكلفة وهامش الربح داخلية ولا تظهر للعميل عند طباعة العرض.
+          <strong>نموذج تجريبي — يُخصّص لكل منشأة</strong><br/>
+          يُصمّم وفق تسعير وهيكلة مؤسستك. التكلفة وهامش الربح داخلية ولا تظهر للعميل.
         </div>
         <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
         <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
@@ -67,12 +67,18 @@
           </button>
           <div>
             <h2 id="pageTitle">لوحة المبيعات والأرباح</h2>
-            <div class="topbar-sub">مؤسسة مدار للتوريد والمقاولات (بيانات وهمية للعرض)</div>
+            <div class="topbar-sub">مؤسسة مدار للتوريد والمقاولات — نموذج تجريبي يُخصّص وفق هيكلة منشأتك</div>
           </div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-secondary" id="exportCsvBtn">تصدير Excel</button>
-          <button class="btn btn-primary" id="newQuoteBtn">+ عرض سعر جديد</button>
+          <button class="btn btn-secondary" id="exportCsvBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تصدير Excel</span>
+          </button>
+          <button class="btn btn-primary" id="newQuoteBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>عرض سعر جديد</span>
+          </button>
         </div>
       </header>
 
@@ -198,9 +204,14 @@
               <h3 style="color:var(--navy);font-size:1.05rem">الملخص المالي المباشر</h3>
               <div class="summary-row"><span>إجمالي التكلفة (داخلي)</span><strong class="num" id="sumCost">0 ر.س</strong></div>
               <div class="summary-row"><span>المجموع قبل الضريبة</span><strong class="num" id="sumSubtotal">0 ر.س</strong></div>
-              <div class="summary-row"><span>الخصم (ريال)</span><input class="input num" type="number" min="0" id="qDiscount" value="0" style="width:110px;text-align:left;padding:5px 8px" /></div>
+              <div class="summary-row"><span>الخصم (ريال)</span><input class="input num" type="number" min="0" step="any" id="qDiscount" value="0" style="width:110px;text-align:left;padding:5px 8px" /></div>
               <div class="summary-row"><span id="vatLabel">ضريبة القيمة المضافة (15%)</span><strong class="num" id="sumVat">0 ر.س</strong></div>
               <div class="summary-row total"><span>الإجمالي النهائي</span><span class="num" id="sumGrand">0 ر.س</span></div>
+
+              <div class="summary-row">
+                <label for="minMarginInput" style="font-size:0.86rem;color:#334155">الحد الأدنى لهامش الربح (%)</label>
+                <input class="input num" type="number" min="0" max="90" step="1" id="minMarginInput" value="15" style="width:84px;text-align:left;padding:5px 8px" />
+              </div>
 
               <div class="margin-card" id="marginCard">
                 <div style="font-size:0.82rem;font-weight:600">صافي الربح المتوقع (داخلي)</div>
@@ -265,14 +276,14 @@
                   <label for="catName">اسم الخدمة / المنتج *</label>
                   <input class="input" id="catName" required placeholder="مثال: تركيب مكيف سبليت 24 وحدة" />
                 </div>
-                <div class="field" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+                <div class="field catalog-pricing-row">
                   <div class="field">
                     <label for="catCost">التكلفة (ر.س)</label>
-                    <input class="input num" type="number" min="0" id="catCost" required placeholder="0" />
+                    <input class="input num" type="number" min="0" step="any" id="catCost" required placeholder="0" />
                   </div>
                   <div class="field">
                     <label for="catPrice">سعر البيع (ر.س)</label>
-                    <input class="input num" type="number" min="0" id="catPrice" required placeholder="0" />
+                    <input class="input num" type="number" min="0" step="any" id="catPrice" required placeholder="0" />
                   </div>
                   <button type="submit" class="btn btn-primary">إضافة</button>
                 </div>

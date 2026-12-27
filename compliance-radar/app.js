@@ -1,0 +1,647 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "compliance_radar_demo_v1";
+  const CATEGORIES = ["العمالة والإقامات", "التراخيص والمنشأة", "المركبات والأسطول", "العقود والإيجارات"];
+
+  function todayPlus(days) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addOneYear(dateStr) {
+    const base = new Date(dateStr + "T00:00:00");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const ref = base < today ? today : base;
+    ref.setFullYear(ref.getFullYear() + 1);
+    const y = ref.getFullYear();
+    const m = String(ref.getMonth() + 1).padStart(2, "0");
+    const day = String(ref.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function daysUntil(dateStr) {
+    const target = new Date(dateStr + "T00:00:00");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((target - today) / 86400000);
+  }
+
+  function nextSequentialId(prefix, list, floor) {
+    const maxNum = list.reduce((max, item) => {
+      const m = String(item.id || "").match(/(\d+)$/);
+      const n = m ? Number(m[1]) : 0;
+      return n > max ? n : max;
+    }, floor);
+    return `${prefix}-${maxNum + 1}`;
+  }
+
+  function getSeedData() {
+    return {
+      docs: [
+        {
+          id: "DOC-501",
+          title: "إقامة ورخصة عمل فني تكييف (راجيش كومار)",
+          category: "العمالة والإقامات",
+          ref: "2489123401",
+          owner: "المعقّب",
+          expiryDate: todayPlus(-3),
+          renewalFee: 9600,
+          penaltyEstimate: 1000,
+          suspensionRisk: true,
+          status: "قيد التجديد",
+          notes: "منتهية منذ 3 أيام — يجب سداد المقابل المالي فوراً لتفادي تضاعف الغرامة وإيقاف نقل الكفالة."
+        },
+        {
+          id: "DOC-502",
+          title: "شهادة سلامة الدفاع المدني للمستودع الرئيسي",
+          category: "التراخيص والمنشأة",
+          ref: "CD-883412",
+          owner: "مشرف السلامة",
+          expiryDate: todayPlus(9),
+          renewalFee: 2400,
+          penaltyEstimate: 5000,
+          suspensionRisk: true,
+          status: "لم يبدأ",
+          notes: "تحتاج فحص طفايات الحريق وتحديث عقد السلامة قبل إصدار الشهادة."
+        },
+        {
+          id: "DOC-503",
+          title: "استمارة وفحص دوري — شاحنة دينا 1",
+          category: "المركبات والأسطول",
+          ref: "أ ح د 4821",
+          owner: "مشرف الأسطول",
+          expiryDate: todayPlus(12),
+          renewalFee: 1150,
+          penaltyEstimate: 900,
+          suspensionRisk: false,
+          status: "لم يبدأ",
+          notes: "حجز موعد الفحص الدوري قبل انتهاء التأمين وتفادي حجز المركبة."
+        },
+        {
+          id: "DOC-504",
+          title: "عقد إيجار الورشة والمستودع (إيجار)",
+          category: "العقود والإيجارات",
+          ref: "EJ-904512",
+          owner: "المحاسب",
+          expiryDate: todayPlus(18),
+          renewalFee: 28000,
+          penaltyEstimate: 0,
+          suspensionRisk: false,
+          status: "لم يبدأ",
+          notes: "تجهيز الدفعة النصف سنوية وتأكيد عدم زيادة القيمة قبل التوقيع."
+        },
+        {
+          id: "DOC-505",
+          title: "التأمين الطبي الجماعي للعمالة (14 موظفاً)",
+          category: "العمالة والإقامات",
+          ref: "MED-33109",
+          owner: "الموارد البشرية",
+          expiryDate: todayPlus(21),
+          renewalFee: 19600,
+          penaltyEstimate: 3000,
+          suspensionRisk: true,
+          status: "قيد التجديد",
+          notes: "طلب 3 عروض أسعار من شركات التأمين لمقارنة التغطية قبل التجديد."
+        },
+        {
+          id: "DOC-506",
+          title: "رخصة بلدي للمقر الرئيسي",
+          category: "التراخيص والمنشأة",
+          ref: "BLD-440281",
+          owner: "المعقّب",
+          expiryDate: todayPlus(28),
+          renewalFee: 3200,
+          penaltyEstimate: 2000,
+          suspensionRisk: false,
+          status: "لم يبدأ",
+          notes: "تُربط بتحديث شهادة الدفاع المدني وعقد الإيجار."
+        },
+        {
+          id: "DOC-507",
+          title: "شهادة الزكاة والضريبة والجمارك",
+          category: "التراخيص والمنشأة",
+          ref: "ZT-771029",
+          owner: "المحاسب",
+          expiryDate: todayPlus(42),
+          renewalFee: 0,
+          penaltyEstimate: 1500,
+          suspensionRisk: false,
+          status: "لم يبدأ",
+          notes: "تقديم الإقرار السنوي لاستمرار استخراج الشهادة والدخول في المنافسات."
+        },
+        {
+          id: "DOC-508",
+          title: "وثيقة تأمين مركبات الأسطول (4 مركبات)",
+          category: "المركبات والأسطول",
+          ref: "INS-66230",
+          owner: "مشرف الأسطول",
+          expiryDate: todayPlus(55),
+          renewalFee: 8400,
+          penaltyEstimate: 0,
+          suspensionRisk: false,
+          status: "لم يبدأ",
+          notes: "مراجعة الأسعار عند التجديد الموحد للأسطول."
+        },
+        {
+          id: "DOC-509",
+          title: "السجل التجاري الرئيسي للمنشأة",
+          category: "التراخيص والمنشأة",
+          ref: "1010XXXXXX",
+          owner: "الإدارة",
+          expiryDate: todayPlus(140),
+          renewalFee: 1200,
+          penaltyEstimate: 0,
+          suspensionRisk: false,
+          status: "مكتمل",
+          notes: "ساري ولا يتطلب إجراء قريباً."
+        }
+      ]
+    };
+  }
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.docs)) return parsed;
+      }
+    } catch (_) {}
+    const seed = getSeedData();
+    saveState(seed);
+    return seed;
+  }
+
+  function saveState(data = state) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  const fmtSAR = (n) => `${Math.round(Number(n || 0)).toLocaleString("en-US")} ر.س`;
+  const escapeHtml = (str) => String(str == null ? "" : str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function riskLevel(doc) {
+    const d = daysUntil(doc.expiryDate);
+    if (d < 0) return "expired";
+    if (d <= 15) return "critical";
+    if (d <= 45) return "soon";
+    return "safe";
+  }
+
+  function riskBadge(doc) {
+    const d = daysUntil(doc.expiryDate);
+    if (d < 0) return `<span class="badge b-expired">منتهٍ منذ ${Math.abs(d)} يوم</span>`;
+    if (d === 0) return `<span class="badge b-expired">ينتهي اليوم</span>`;
+    if (d <= 15) return `<span class="badge b-critical">حرج (${d} يوم)</span>`;
+    if (d <= 45) return `<span class="badge b-soon">خلال ${d} يوم</span>`;
+    return `<span class="badge b-safe">آمن (${d} يوم)</span>`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2700);
+  }
+
+  const pageTitles = {
+    dashboard: "رادار المخاطر والالتزامات",
+    register: "سجل الوثائق والتجديدات",
+    budget: "خطة السيولة والتقارير"
+  };
+
+  function switchView(view) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    document.getElementById("pageTitle").textContent = pageTitles[view] || "رادار الالتزامات";
+    closeMobileSidebar();
+    renderAll();
+  }
+  function closeMobileSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarOverlay").classList.remove("open");
+  }
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    el.classList.remove("open", "print-active");
+  }
+
+  function calcMetrics() {
+    const expired = state.docs.filter((d) => daysUntil(d.expiryDate) < 0);
+    const due30 = state.docs.filter((d) => { const x = daysUntil(d.expiryDate); return x >= 0 && x <= 30; });
+    const due60 = state.docs.filter((d) => daysUntil(d.expiryDate) <= 60);
+    const budget60 = due60.reduce((s, d) => s + Number(d.renewalFee || 0), 0);
+    const penaltyExposure = state.docs
+      .filter((d) => daysUntil(d.expiryDate) <= 15 && d.status !== "مكتمل")
+      .reduce((s, d) => s + Number(d.penaltyEstimate || 0), 0);
+    const suspensionItems = state.docs.filter((d) => d.suspensionRisk && daysUntil(d.expiryDate) <= 15);
+    return { expired, due30, due60, budget60, penaltyExposure, suspensionItems };
+  }
+
+  function renderDashboard() {
+    const m = calcMetrics();
+    document.getElementById("urgentDocsBadge").textContent = m.expired.length + m.due30.length;
+
+    const banner = document.getElementById("suspensionBanner");
+    if (m.suspensionItems.length > 0) {
+      banner.style.display = "block";
+      banner.textContent = `تحذير إيقاف خدمات: توجد (${m.suspensionItems.length}) وثائق حرجة أو منتهية قد تسبّب إيقاف الخدمات أو تعطيل العمل (${m.suspensionItems.map((x) => x.title).join(" • ")}).`;
+    } else {
+      banner.style.display = "none";
+    }
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">وثائق منتهية (تدخل فوري)</div>
+          <div class="kpi-value num">${m.expired.length}</div>
+          <div class="kpi-note ${m.expired.length > 0 ? "danger" : ""}">${m.expired.length > 0 ? "معرّضة للغرامات الآن" : "لا توجد وثائق منتهية"}</div>
+        </div>
+        <div class="kpi-icon ic-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">تنتهي خلال 30 يوماً</div>
+          <div class="kpi-value num">${m.due30.length}</div>
+          <div class="kpi-note">تحتاج بدء إجراءات التجديد</div>
+        </div>
+        <div class="kpi-icon ic-amber"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">ميزانية التجديدات (60 يوماً)</div>
+          <div class="kpi-value num">${fmtSAR(m.budget60)}</div>
+          <div class="kpi-note">${m.due60.length} التزامات مستحقة قريباً</div>
+        </div>
+        <div class="kpi-icon ic-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">مخاطر الغرامات المحتملة</div>
+          <div class="kpi-value num" style="color:${m.penaltyExposure > 0 ? "var(--red)" : "var(--navy)"}">${fmtSAR(m.penaltyExposure)}</div>
+          <div class="kpi-note ${m.penaltyExposure > 0 ? "danger" : ""}">على الوثائق المنتهية أو خلال 15 يوماً</div>
+        </div>
+        <div class="kpi-icon ic-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      </div>
+    `;
+
+    document.getElementById("categoryBars").innerHTML = CATEGORIES.map((cat) => {
+      const group = state.docs.filter((d) => d.category === cat);
+      const urgent = group.filter((d) => daysUntil(d.expiryDate) <= 30).length;
+      const pct = group.length ? Math.round((urgent / group.length) * 100) : 0;
+      const color = urgent === 0 ? "#059669" : pct >= 50 ? "#dc2626" : "#d97706";
+      return `
+        <div class="bar-row">
+          <div class="bar-meta"><span>${escapeHtml(cat)}</span><span class="num"><strong>${urgent}</strong> عاجل من أصل ${group.length}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        </div>`;
+    }).join("");
+
+    const urgentList = [...state.docs]
+      .filter((d) => daysUntil(d.expiryDate) <= 30)
+      .sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate))
+      .slice(0, 4);
+    document.getElementById("urgentAlerts").innerHTML = urgentList.length
+      ? urgentList.map((d) => `
+        <div class="alert-item ${daysUntil(d.expiryDate) < 0 || d.suspensionRisk ? "danger" : ""}">
+          <div>
+            <div class="cell-title">${escapeHtml(d.title)}</div>
+            <div class="cell-sub">${escapeHtml(d.owner)} • ${escapeHtml(d.expiryDate)} ${d.suspensionRisk ? "• خطر إيقاف خدمات" : ""}</div>
+          </div>
+          <button class="btn btn-primary btn-sm" data-renew="${d.id}">تجديد سنة</button>
+        </div>`).join("")
+      : `<div class="empty-state">ممتاز! لا توجد تجديدات عاجلة خلال 30 يوماً.</div>`;
+
+    const soon = [...state.docs].sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate)).slice(0, 6);
+    document.getElementById("soonTableBody").innerHTML = soon.map((d) => `
+      <tr>
+        <td><div class="cell-title">${escapeHtml(d.title)}</div><div class="cell-sub num">${escapeHtml(d.ref || "—")}</div></td>
+        <td>${escapeHtml(d.category)}</td>
+        <td>${escapeHtml(d.owner)}</td>
+        <td class="num">${escapeHtml(d.expiryDate)}</td>
+        <td>${riskBadge(d)}${d.suspensionRisk && daysUntil(d.expiryDate) <= 30 ? `<span class="badge b-expired" style="margin-right:4px">إيقاف خدمات</span>` : ""}</td>
+        <td class="num">${fmtSAR(d.renewalFee)}</td>
+        <td><button class="btn btn-secondary btn-sm" data-renew="${d.id}">تجديد سنة</button></td>
+      </tr>`).join("");
+  }
+
+  function renderRegister() {
+    const q = document.getElementById("docSearch").value.trim().toLowerCase();
+    const cat = document.getElementById("catFilter").value;
+    const risk = document.getElementById("riskFilter").value;
+    const list = state.docs.filter((d) => {
+      if (cat !== "all" && d.category !== cat) return false;
+      if (risk !== "all" && riskLevel(d) !== risk) return false;
+      if (q && !`${d.id} ${d.title} ${d.ref} ${d.owner} ${d.category} ${d.notes}`.toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
+
+    document.getElementById("filteredCount").textContent = list.length;
+    document.getElementById("registerTableBody").innerHTML = list.length
+      ? list.map((d) => `
+        <tr>
+          <td><div class="cell-title">${escapeHtml(d.title)}</div><div class="cell-sub num">${escapeHtml(d.ref || "—")}</div></td>
+          <td>${escapeHtml(d.category)}</td>
+          <td>${escapeHtml(d.owner)}</td>
+          <td class="num">${escapeHtml(d.expiryDate)}</td>
+          <td>${riskBadge(d)}${d.suspensionRisk ? `<div class="cell-sub" style="color:var(--red);margin-top:2px">خطر إيقاف خدمات</div>` : ""}</td>
+          <td>
+            <div class="num cell-title">${fmtSAR(d.renewalFee)}</div>
+            ${Number(d.penaltyEstimate || 0) > 0 ? `<div class="cell-sub num" style="color:var(--red)">غرامة: ${fmtSAR(d.penaltyEstimate)}</div>` : ""}
+          </td>
+          <td>
+            <select class="select" style="padding:4px 8px;font-size:0.8rem;width:auto" data-quick-status="${d.id}">
+              ${["لم يبدأ", "قيد التجديد", "مكتمل"].map((s) => `<option value="${s}" ${d.status === s ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+          </td>
+          <td>
+            <div style="display:flex;gap:5px;flex-wrap:nowrap">
+              <button class="btn btn-primary btn-sm" data-renew="${d.id}" title="تجديد سنة">تجديد</button>
+              <button class="btn btn-secondary btn-sm" data-edit="${d.id}">تعديل</button>
+              <button class="btn btn-danger btn-sm" data-delete="${d.id}" title="حذف">&times;</button>
+            </div>
+          </td>
+        </tr>`).join("")
+      : `<tr><td colspan="8" class="empty-state">لا توجد وثائق مطابقة للبحث.</td></tr>`;
+  }
+
+  function renderBudget() {
+    const m = calcMetrics();
+    document.getElementById("budgetSummary").innerHTML = `
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">السيولة المطلوبة للتجديد (60 يوماً)</div>
+          <div class="kpi-value num">${fmtSAR(m.budget60)}</div>
+          <div class="kpi-note">لتغطية ${m.due60.length} التزامات</div>
+        </div>
+        <div class="kpi-icon ic-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">إجمالي الغرامات الممكن تفاديها</div>
+          <div class="kpi-value num" style="color:var(--red)">${fmtSAR(m.due60.reduce((s, d) => s + Number(d.penaltyEstimate || 0), 0))}</div>
+          <div class="kpi-note">على التزامات الـ 60 يوماً القادمة</div>
+        </div>
+        <div class="kpi-icon ic-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">مخاطر إيقاف الخدمات النشطة</div>
+          <div class="kpi-value num">${m.suspensionItems.length}</div>
+          <div class="kpi-note ${m.suspensionItems.length > 0 ? "danger" : ""}">وثائق حرجة مرتبطة بتشغيل المنشأة</div>
+        </div>
+        <div class="kpi-icon ic-amber"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+      </div>
+    `;
+
+    document.getElementById("budgetBreakdownBody").innerHTML = CATEGORIES.map((cat) => {
+      const group = state.docs.filter((d) => d.category === cat);
+      const due = group.filter((d) => daysUntil(d.expiryDate) <= 60);
+      const fees = due.reduce((s, d) => s + Number(d.renewalFee || 0), 0);
+      const pens = due.reduce((s, d) => s + Number(d.penaltyEstimate || 0), 0);
+      return `
+        <tr>
+          <td class="cell-title">${escapeHtml(cat)}</td>
+          <td class="num">${group.length}</td>
+          <td class="num"><strong>${due.length}</strong></td>
+          <td class="num cell-title">${fmtSAR(fees)}</td>
+          <td class="num" style="color:${pens > 0 ? "var(--red)" : "var(--muted)"}">${fmtSAR(pens)}</td>
+        </tr>`;
+    }).join("");
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderRegister();
+    renderBudget();
+  }
+
+  function buildOfficerWhatsappText() {
+    const urgent = state.docs
+      .filter((d) => daysUntil(d.expiryDate) <= 30)
+      .sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
+    if (!urgent.length) return "لا توجد التزامات أو تجديدات عاجلة خلال 30 يوماً حالياً.";
+    const lines = urgent.map((d, idx) => {
+      const x = daysUntil(d.expiryDate);
+      const tag = x < 0 ? `منتهٍ منذ ${Math.abs(x)} يوم` : x === 0 ? "ينتهي اليوم" : `باقي ${x} يوم`;
+      return `${idx + 1}) ${d.title} (${tag}) — المسؤول: ${d.owner} — رسوم تقديرية: ${fmtSAR(d.renewalFee)}`;
+    });
+    return `قائمة التجديدات العاجلة (تاريخ ${todayPlus(0)}):\n\n` + lines.join("\n") + `\n\nنأمل تحديث حالة الإنجاز أولاً بأول لتفادي أي غرامات أو تعطيل.`;
+  }
+
+  function openExecReport() {
+    const m = calcMetrics();
+    const list = [...state.docs].filter((d) => daysUntil(d.expiryDate) <= 60).sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
+    document.getElementById("printContent").innerHTML = `
+      <div class="print-doc">
+        <div class="print-head">
+          <div>
+            <h2 style="color:var(--navy);font-size:1.25rem">اسم منشأتك — تقرير الامتثال والتجديدات</h2>
+            <p style="font-size:0.82rem;color:var(--muted)">ملخص تنفيذي للوثائق المنتهية والمقبلة على الانتهاء خلال 60 يوماً</p>
+          </div>
+          <div style="text-align:left">
+            <div class="num" style="font-size:0.88rem;font-weight:700;color:var(--amber-dark)">${todayPlus(0)}</div>
+            <div class="num" style="font-size:0.8rem;color:var(--muted)">ميزانية 60 يوماً: ${fmtSAR(m.budget60)}</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الوثيقة</th>
+                <th>المسؤول</th>
+                <th>تاريخ الانتهاء</th>
+                <th>الحالة</th>
+                <th>رسوم التجديد</th>
+                <th>غرامة محتملة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((d) => `
+                <tr>
+                  <td>${escapeHtml(d.title)}</td>
+                  <td>${escapeHtml(d.owner)}</td>
+                  <td class="num">${escapeHtml(d.expiryDate)}</td>
+                  <td>${daysUntil(d.expiryDate) < 0 ? "منتهٍ" : `متبقٍ ${daysUntil(d.expiryDate)} يوم`}</td>
+                  <td class="num">${fmtSAR(d.renewalFee)}</td>
+                  <td class="num">${fmtSAR(d.penaltyEstimate)}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:0.84rem;color:var(--muted);border-top:1px solid var(--border);padding-top:10px">
+          إجمالي السيولة المطلوبة خلال 60 يوماً: <strong class="num" style="color:var(--navy)">${fmtSAR(m.budget60)}</strong> • مخاطر الغرامات على البنود الحرجة: <strong class="num" style="color:var(--red)">${fmtSAR(m.penaltyExposure)}</strong>
+        </div>
+      </div>`;
+    document.getElementById("printModal").classList.add("open", "print-active");
+  }
+
+  function openDocModal(doc = null) {
+    document.getElementById("docModalTitle").textContent = doc ? `تعديل الالتزام ${doc.id}` : "إضافة التزام أو وثيقة جديدة";
+    document.getElementById("dcId").value = doc ? doc.id : "";
+    document.getElementById("dcTitle").value = doc ? doc.title : "";
+    document.getElementById("dcCategory").value = doc ? doc.category : "التراخيص والمنشأة";
+    document.getElementById("dcRef").value = doc ? doc.ref : "";
+    document.getElementById("dcOwner").value = doc ? doc.owner : "";
+    document.getElementById("dcExpiry").value = doc ? doc.expiryDate : todayPlus(30);
+    document.getElementById("dcFee").value = doc ? doc.renewalFee : 0;
+    document.getElementById("dcPenalty").value = doc ? doc.penaltyEstimate : 0;
+    document.getElementById("dcStatus").value = doc ? doc.status : "لم يبدأ";
+    document.getElementById("dcSuspension").checked = doc ? Boolean(doc.suspensionRisk) : false;
+    document.getElementById("dcNotes").value = doc ? doc.notes : "";
+    openModal("docModal");
+  }
+
+  function exportCsv() {
+    const headers = ["الرقم", "الوثيقة", "القطاع", "المرجع", "المسؤول", "تاريخ الانتهاء", "الأيام المتبقية", "رسوم التجديد", "غرامة التأخير المقدّرة", "خطر إيقاف خدمات", "الحالة", "ملاحظات"];
+    const rows = state.docs.map((d) => [
+      d.id, d.title, d.category, d.ref, d.owner, d.expiryDate, daysUntil(d.expiryDate),
+      d.renewalFee, d.penaltyEstimate, d.suspensionRisk ? "نعم" : "لا", d.status, d.notes
+    ]);
+    const csv = "\uFEFF" + [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `compliance-radar-${todayPlus(0)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("تم تصدير سجل الالتزامات — يفتح مباشرة في Excel بالعربية");
+  }
+
+  async function copyWhatsappBrief() {
+    const text = buildOfficerWhatsappText();
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("تم نسخ قائمة المهام العاجلة — يمكنك لصقها مباشرة في واتساب");
+    } catch (_) {
+      window.prompt("انسخ القائمة التالية:", text);
+    }
+  }
+
+  /* Events */
+  document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+  document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebarOverlay").classList.add("open");
+  });
+  document.getElementById("sidebarOverlay").addEventListener("click", closeMobileSidebar);
+  document.getElementById("gotoRegisterBtn").addEventListener("click", () => switchView("register"));
+  document.getElementById("newDocBtn").addEventListener("click", () => openDocModal(null));
+  document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+  document.getElementById("openExecReportBtn").addEventListener("click", openExecReport);
+  document.getElementById("budgetPrintBtn").addEventListener("click", openExecReport);
+  document.getElementById("copyOfficerListBtn").addEventListener("click", copyWhatsappBrief);
+  document.getElementById("copyModalWaBtn").addEventListener("click", copyWhatsappBrief);
+  document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
+  document.getElementById("resetDemoBtn").addEventListener("click", () => {
+    state = getSeedData();
+    saveState();
+    renderAll();
+    showToast("تمت إعادة ضبط البيانات التجريبية بنجاح");
+  });
+
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
+  document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+    bd.addEventListener("click", (e) => { if (e.target === bd) closeModal(bd.id); });
+  });
+
+  ["docSearch", "catFilter", "riskFilter"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", renderRegister);
+    document.getElementById(id).addEventListener("change", renderRegister);
+  });
+
+  document.getElementById("docForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const existingId = document.getElementById("dcId").value;
+    const payload = {
+      id: existingId || nextSequentialId("DOC", state.docs, 509),
+      title: document.getElementById("dcTitle").value.trim(),
+      category: document.getElementById("dcCategory").value,
+      ref: document.getElementById("dcRef").value.trim(),
+      owner: document.getElementById("dcOwner").value.trim(),
+      expiryDate: document.getElementById("dcExpiry").value,
+      renewalFee: Number(document.getElementById("dcFee").value || 0),
+      penaltyEstimate: Number(document.getElementById("dcPenalty").value || 0),
+      suspensionRisk: document.getElementById("dcSuspension").checked,
+      status: document.getElementById("dcStatus").value,
+      notes: document.getElementById("dcNotes").value.trim()
+    };
+    if (existingId) {
+      const idx = state.docs.findIndex((x) => x.id === existingId);
+      if (idx >= 0) state.docs[idx] = payload;
+      showToast(`تم تحديث الالتزام ${payload.id}`);
+    } else {
+      state.docs.unshift(payload);
+      showToast(`تمت إضافة الالتزام ${payload.id}`);
+    }
+    saveState();
+    closeModal("docModal");
+    renderAll();
+  });
+
+  document.body.addEventListener("click", (e) => {
+    const renewBtn = e.target.closest("[data-renew]");
+    if (renewBtn) {
+      const doc = state.docs.find((x) => x.id === renewBtn.dataset.renew);
+      if (doc) {
+        doc.expiryDate = addOneYear(doc.expiryDate);
+        doc.status = "مكتمل";
+        saveState();
+        renderAll();
+        showToast(`تم تمديد «${doc.title}» لمدة سنة حتى ${doc.expiryDate}`);
+      }
+      return;
+    }
+    const editBtn = e.target.closest("[data-edit]");
+    if (editBtn) {
+      const doc = state.docs.find((x) => x.id === editBtn.dataset.edit);
+      if (doc) openDocModal(doc);
+      return;
+    }
+    const delBtn = e.target.closest("[data-delete]");
+    if (delBtn) {
+      const id = delBtn.dataset.delete;
+      if (!window.confirm(`هل أنت متأكد من حذف الالتزام ${id}؟`)) return;
+      state.docs = state.docs.filter((x) => x.id !== id);
+      saveState();
+      renderAll();
+      showToast(`تم حذف الالتزام ${id}`);
+    }
+  });
+
+  document.body.addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-quick-status]");
+    if (sel) {
+      const doc = state.docs.find((x) => x.id === sel.dataset.quickStatus);
+      if (doc) {
+        doc.status = sel.value;
+        saveState();
+        renderAll();
+        showToast(`تم تحديث حالة ${doc.id} إلى «${doc.status}»`);
+      }
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      ["docModal", "printModal"].forEach(closeModal);
+      closeMobileSidebar();
+    }
+  });
+
+  renderAll();
+})();

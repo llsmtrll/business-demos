@@ -5,8 +5,21 @@
 
   function todayPlus(days) {
     const d = new Date();
+    d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function nextSequentialId(prefix, list, floor) {
+    const maxNum = list.reduce((max, item) => {
+      const m = String(item.id || "").match(/(\d+)$/);
+      const n = m ? Number(m[1]) : 0;
+      return n > max ? n : max;
+    }, floor);
+    return `${prefix}-${maxNum + 1}`;
   }
 
   function getSeedData() {
@@ -121,6 +134,7 @@
         {
           id: "CT-201",
           client: "مدارس الأفق الأهلية",
+          phone: "0534419087",
           location: "الرياض - حي الياسمين",
           scope: "صيانة 20 وحدة تكييف + كهرباء (زيارة كل 3 أشهر)",
           value: 14500,
@@ -130,6 +144,7 @@
         {
           id: "CT-202",
           client: "استراحة النخيل الريفية",
+          phone: "0551102299",
           location: "حريملاء - حي الشمال",
           scope: "صيانة وقائية شهرية للتكييف والمسابح والإنارة",
           value: 9600,
@@ -139,6 +154,7 @@
         {
           id: "CT-203",
           client: "مجمع الواحة السكني",
+          phone: "0548872100",
           location: "الرياض - حي حطين",
           scope: "سباكة ومضخات وخزانات + طوارئ 24 ساعة",
           value: 18000,
@@ -148,6 +164,7 @@
         {
           id: "CT-204",
           client: "نزل الوادي التراثي",
+          phone: "0562291140",
           location: "ملهم - طريق القصيم",
           scope: "صيانة شاملة موسمية للغرف والحديقة",
           value: 11200,
@@ -185,6 +202,7 @@
     today.setHours(0, 0, 0, 0);
     return Math.round((target - today) / 86400000);
   };
+  const isOverdue = (o) => o.status !== "مكتمل" && daysUntil(o.date) < 0;
 
   function statusBadge(s) {
     const map = { "جديد": "b-new", "قيد التنفيذ": "b-progress", "مكتمل": "b-done", "مؤجل": "b-hold" };
@@ -244,6 +262,7 @@
   function renderDashboard() {
     const total = state.orders.length;
     const open = state.orders.filter((o) => o.status !== "مكتمل").length;
+    const overdue = state.orders.filter(isOverdue).length;
     const urgent = state.orders.filter((o) => o.priority === "عاجل" && o.status !== "مكتمل").length;
     const completed = state.orders.filter((o) => o.status === "مكتمل").length;
     const completedRevenue = state.orders.filter((o) => o.status === "مكتمل").reduce((s, o) => s + Number(o.amount || 0), 0);
@@ -255,7 +274,7 @@
         <div>
           <div class="kpi-label">إجمالي أوامر العمل</div>
           <div class="kpi-value num">${total}</div>
-          <div class="kpi-note">منها ${open} أمر مفتوح حالياً</div>
+          <div class="kpi-note">منها ${open} مفتوح • ${overdue} متأخر عن الموعد</div>
         </div>
         <div class="kpi-icon ic-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
       </div>
@@ -263,7 +282,7 @@
         <div>
           <div class="kpi-label">بلاغات عاجلة مفتوحة</div>
           <div class="kpi-value num">${urgent}</div>
-          <div class="kpi-note">تحتاج متابعة فورية اليوم</div>
+          <div class="kpi-note">${overdue > 0 ? `إضافة إلى ${overdue} أمر متأخر عن الموعد` : "لا توجد أوامر متأخرة حالياً"}</div>
         </div>
         <div class="kpi-icon ic-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
       </div>
@@ -311,7 +330,11 @@
         alerts.push({
           cls: vd < 0 ? "danger" : "warn",
           title: `زيارة دورية: ${c.client}`,
-          sub: vd < 0 ? `متأخرة منذ ${Math.abs(vd)} يوم (${c.nextVisit})` : `موعدها بعد ${vd === 0 ? "اليوم" : vd + " يوم"} (${c.nextVisit})`,
+          sub: vd < 0
+            ? `متأخرة منذ ${Math.abs(vd)} يوم (${c.nextVisit})`
+            : vd === 0
+              ? `موعدها اليوم (${c.nextVisit})`
+              : `موعدها بعد ${vd} يوم (${c.nextVisit})`,
           contractId: c.id
         });
       }
@@ -319,7 +342,11 @@
         alerts.push({
           cls: ed <= 7 ? "danger" : "warn",
           title: `تجديد عقد: ${c.client}`,
-          sub: ed < 0 ? `انتهى العقد (${c.endDate})` : `ينتهي خلال ${ed} يوم — قيمة العقد ${fmtSAR(c.value)}`,
+          sub: ed < 0
+            ? `انتهى العقد (${c.endDate})`
+            : ed === 0
+              ? `ينتهي اليوم — قيمة العقد ${fmtSAR(c.value)}`
+              : `ينتهي خلال ${ed} يوم — قيمة العقد ${fmtSAR(c.value)}`,
           contractId: null
         });
       }
@@ -337,9 +364,14 @@
       : `<div class="empty-state">لا توجد تنبيهات عاجلة حالياً.</div>`;
 
     // Recent open orders
+    const priorityRank = { "عاجل": 0, "مرتفع": 1, "عادي": 2 };
     const recent = [...state.orders]
       .filter((o) => o.status !== "مكتمل")
-      .sort((a, b) => (a.priority === "عاجل" ? -1 : 1) - (b.priority === "عاجل" ? -1 : 1))
+      .sort((a, b) => {
+        const prDiff = (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9);
+        if (prDiff !== 0) return prDiff;
+        return String(a.date).localeCompare(String(b.date));
+      })
       .slice(0, 5);
     document.getElementById("recentOrdersBody").innerHTML = recent.length
       ? recent.map((o) => `
@@ -349,7 +381,7 @@
           <td>${escapeHtml(o.category)}</td>
           <td>${escapeHtml(techName(o.techId))}</td>
           <td>${priorityBadge(o.priority)}</td>
-          <td>${statusBadge(o.status)}</td>
+          <td>${statusBadge(o.status)}${isOverdue(o) ? `<span class="badge b-urgent" style="margin-right:4px">متأخر</span>` : ""}</td>
           <td class="num">${fmtSAR(o.amount)}</td>
         </tr>`).join("")
       : `<tr><td colspan="7" class="empty-state">ممتاز! لا توجد أوامر عمل مفتوحة حالياً.</td></tr>`;
@@ -360,7 +392,11 @@
     const st = document.getElementById("statusFilter").value;
     const pr = document.getElementById("priorityFilter").value;
     return state.orders.filter((o) => {
-      if (st !== "all" && o.status !== st) return false;
+      if (st === "overdue") {
+        if (!isOverdue(o)) return false;
+      } else if (st !== "all" && o.status !== st) {
+        return false;
+      }
       if (pr !== "all" && o.priority !== pr) return false;
       if (q) {
         const hay = `${o.id} ${o.client} ${o.location} ${o.category} ${o.notes} ${techName(o.techId)}`.toLowerCase();
@@ -386,7 +422,10 @@
             <div class="cell-sub">${escapeHtml(o.notes)}</div>
           </td>
           <td>${escapeHtml(techName(o.techId))}</td>
-          <td class="num">${escapeHtml(o.date)}</td>
+          <td class="num">
+            <div>${escapeHtml(o.date)}</div>
+            ${isOverdue(o) ? `<span class="badge b-urgent" style="margin-top:4px">متأخر</span>` : ""}
+          </td>
           <td>${priorityBadge(o.priority)}</td>
           <td>
             <select class="select" style="padding:4px 8px;font-size:0.8rem" data-quick-status="${o.id}">
@@ -452,9 +491,13 @@
         : vd <= 7
           ? `<span class="badge b-high">صيانة قريبة</span>`
           : `<span class="badge b-done">مجدولة</span>`;
-      const endBadge = ed <= 30
-        ? `<span class="badge b-urgent">ينتهي خلال ${Math.max(0, ed)} يوم</span>`
-        : `<span class="badge b-normal">ساري</span>`;
+      const endBadge = ed < 0
+        ? `<span class="badge b-urgent">عقد منتهٍ</span>`
+        : ed === 0
+          ? `<span class="badge b-urgent">ينتهي اليوم</span>`
+          : ed <= 30
+            ? `<span class="badge b-urgent">ينتهي خلال ${ed} يوم</span>`
+            : `<span class="badge b-normal">ساري</span>`;
       return `
         <div class="entity-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
@@ -471,7 +514,10 @@
             <div>انتهاء العقد: <strong class="num" style="color:var(--navy)">${escapeHtml(c.endDate)}</strong></div>
             <div>القيمة السنوية: <strong class="num" style="color:var(--navy)">${fmtSAR(c.value)}</strong></div>
           </div>
-          <button class="btn btn-primary btn-sm" data-spawn-contract="${c.id}">تحويل الزيارة لأمر عمل</button>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-primary btn-sm" style="flex:1" data-spawn-contract="${c.id}">تحويل الزيارة لأمر عمل</button>
+            <button class="btn btn-danger btn-sm" data-del-contract="${c.id}" title="حذف العقد">&times;</button>
+          </div>
         </div>`;
     }).join("");
   }
@@ -558,14 +604,14 @@
   function spawnOrderFromContract(contractId) {
     const c = state.contracts.find((x) => x.id === contractId);
     if (!c) return;
-    const nextNum = 1050 + state.orders.length;
+    const defaultTech = (state.technicians.find((t) => t.id === "t4") || state.technicians[0]).id;
     const wo = {
-      id: `WO-${nextNum}`,
+      id: nextSequentialId("WO", state.orders, 1047),
       client: c.client,
-      phone: "0500000000",
+      phone: c.phone || "",
       location: c.location,
       category: "صيانة دورية",
-      techId: "t4",
+      techId: defaultTech,
       date: c.nextVisit,
       priority: daysUntil(c.nextVisit) <= 0 ? "عاجل" : "عادي",
       status: "جديد",
@@ -612,6 +658,7 @@
   document.getElementById("gotoOrdersBtn").addEventListener("click", () => switchView("orders"));
   document.getElementById("newOrderBtn").addEventListener("click", () => openOrderModal(null));
   document.getElementById("newContractBtn").addEventListener("click", () => {
+    document.getElementById("contractForm").reset();
     document.getElementById("ctNextVisit").value = todayPlus(30);
     document.getElementById("ctEndDate").value = todayPlus(365);
     openModal("contractModal");
@@ -640,7 +687,7 @@
     e.preventDefault();
     const existingId = document.getElementById("woId").value;
     const payload = {
-      id: existingId || `WO-${1050 + Math.floor(Math.random() * 899)}`,
+      id: existingId || nextSequentialId("WO", state.orders, 1047),
       client: document.getElementById("woClient").value.trim(),
       phone: document.getElementById("woPhone").value.trim(),
       location: document.getElementById("woLocation").value.trim(),
@@ -669,8 +716,9 @@
   document.getElementById("contractForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const ct = {
-      id: `CT-${210 + state.contracts.length}`,
+      id: nextSequentialId("CT", state.contracts, 204),
       client: document.getElementById("ctClient").value.trim(),
+      phone: document.getElementById("ctPhone").value.trim(),
       location: document.getElementById("ctLocation").value.trim(),
       scope: document.getElementById("ctScope").value.trim(),
       value: Number(document.getElementById("ctValue").value || 0),
@@ -700,7 +748,7 @@
       `التفاصيل: ${o.notes}`;
     try {
       await navigator.clipboard.writeText(msg);
-      showToast("تم نسخ ملخص أمر العمل — جاهز للصق في واتساب");
+      showToast("تم نسخ ملخص أمر العمل — يمكنك لصقه مباشرة في واتساب");
     } catch (_) {
       window.prompt("انسخ الرسالة التالية:", msg);
     }
@@ -716,10 +764,21 @@
     const delBtn = e.target.closest("[data-delete]");
     if (delBtn) {
       const id = delBtn.dataset.delete;
+      if (!window.confirm(`هل أنت متأكد من حذف أمر العمل ${id}؟`)) return;
       state.orders = state.orders.filter((x) => x.id !== id);
       saveState();
       renderAll();
       showToast(`تم حذف أمر العمل ${id}`);
+      return;
+    }
+    const delCtBtn = e.target.closest("[data-del-contract]");
+    if (delCtBtn) {
+      const id = delCtBtn.dataset.delContract;
+      if (!window.confirm(`هل أنت متأكد من حذف العقد ${id}؟`)) return;
+      state.contracts = state.contracts.filter((x) => x.id !== id);
+      saveState();
+      renderAll();
+      showToast(`تم حذف العقد ${id}`);
       return;
     }
     const printBtn = e.target.closest("[data-print]");
@@ -730,6 +789,13 @@
     const spawnBtn = e.target.closest("[data-spawn-contract]");
     if (spawnBtn) {
       spawnOrderFromContract(spawnBtn.dataset.spawnContract);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      ["orderModal", "contractModal", "printModal"].forEach(closeModal);
+      closeMobileSidebar();
     }
   });
 

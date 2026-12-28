@@ -119,6 +119,11 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .topbar-title { display: flex; align-items: center; gap: 10px; }
 .topbar-title h2 { font-size: 1.2rem; color: var(--navy); }
 .topbar-sub { font-size: 0.82rem; color: var(--muted); }
+.topbar-date {
+  font-size: 0.76rem; color: var(--emerald-dark); font-weight: 600;
+  margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+.brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
 .mobile-menu-btn {
   display: none; background: var(--surface-2); border: 1px solid var(--border);
   border-radius: 10px; padding: 8px; color: var(--navy); cursor: pointer;
@@ -132,6 +137,10 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 }
 .btn-primary { background: var(--emerald); color: #fff; }
 .btn-primary:hover { background: var(--emerald-dark); }
+.btn-brand { background: #ecfdf5; color: var(--emerald-dark); border: 1px solid #a7f3d0; }
+.btn-brand:hover { background: #d1fae5; }
+.btn-wa { background: #16a34a; color: #fff; }
+.btn-wa:hover { background: #15803d; }
 .btn-secondary { background: var(--surface); color: var(--navy); border: 1px solid var(--border); }
 .btn-secondary:hover { background: var(--surface-2); }
 .btn-danger { background: var(--red-soft); color: var(--red); }
@@ -238,6 +247,15 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 }
 .search-input { min-width: 220px; flex: 1; width: auto; }
 .filters .select { width: auto; min-width: 205px; }
+.client-statement-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.client-statement-bar .select { width: auto; min-width: 210px; padding: 6px 10px; font-size: 0.82rem; }
+.logo-upload-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo-preview-wrap {
+  width: 72px; height: 72px; border-radius: 12px; border: 1px dashed #cbd5e1;
+  background: var(--surface-2); display: grid; place-items: center;
+  font-size: 0.72rem; color: var(--muted); text-align: center; overflow: hidden; flex-shrink: 0;
+}
+.logo-preview-wrap img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
 
 .ob-form-grid {
   display: grid;
@@ -326,8 +344,21 @@ tbody tr:hover { background: #f8fbfd; }
 }
 .print-head {
   display: flex; justify-content: space-between; align-items: flex-start;
-  border-bottom: 2px solid var(--navy); padding-bottom: 12px; gap: 12px;
+  border-bottom: 2px solid var(--navy); padding-bottom: 12px; gap: 12px; flex-wrap: wrap;
 }
+.letterhead-brand { display: flex; align-items: center; gap: 12px; }
+.letterhead-logo {
+  width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--border);
+  object-fit: contain; padding: 3px; background: #fff; flex-shrink: 0;
+}
+.letterhead-meta { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 3px; }
+.print-section-title { font-size: 0.88rem; font-weight: 700; color: var(--navy); margin: 4px 0 6px; }
+.print-doc table { min-width: 100%; font-size: 0.8rem; }
+.print-doc th, .print-doc td { padding: 7px 8px; }
+.client-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.client-kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; text-align: center; }
+.client-kpi span { display: block; font-size: 0.72rem; color: var(--muted); }
+.client-kpi strong { font-size: 0.92rem; color: var(--navy); }
 .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; font-size: 0.88rem; }
 .print-row { display: flex; gap: 6px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 5px; }
 .print-row strong { color: var(--navy); min-width: 105px; }
@@ -354,6 +385,29 @@ tbody tr:hover { background: #f8fbfd; }
 }
 @media (max-width: 560px) {
   .kpi-grid { grid-template-columns: 1fr; }
+  .client-kpis { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .mobile-cards-table { min-width: 0 !important; width: 100%; }
+  .mobile-cards-table thead { display: none; }
+  .mobile-cards-table tbody { display: grid; gap: 10px; padding: 12px; }
+  .mobile-cards-table tr {
+    display: grid; gap: 6px; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; background: var(--surface); box-shadow: 0 2px 8px rgba(15,41,66,0.04);
+  }
+  .mobile-cards-table td {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 4px 0; border-bottom: 1px dashed #edf2f7; text-align: left; white-space: normal;
+  }
+  .mobile-cards-table td:last-child { border-bottom: none; padding-top: 8px; justify-content: flex-start; flex-wrap: wrap; }
+  .mobile-cards-table td::before {
+    content: attr(data-label); font-size: 0.76rem; font-weight: 600; color: var(--muted);
+    text-align: right; flex-shrink: 0;
+  }
+  .mobile-cards-table td.empty-state { display: block; text-align: center; }
+  .mobile-cards-table td.empty-state::before { display: none; }
+  .client-statement-bar { width: 100%; }
+  .client-statement-bar .select { flex: 1; min-width: 0; }
 }
 @media (max-width: 820px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -377,5 +431,11 @@ tbody tr:hover { background: #f8fbfd; }
   .modal { box-shadow: none !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
   .modal-body { padding: 0 !important; overflow: visible !important; }
   .table-wrap { overflow: visible !important; }
+  .mobile-cards-table { min-width: 100% !important; display: table !important; }
+  .mobile-cards-table thead { display: table-header-group !important; }
+  .mobile-cards-table tbody { display: table-row-group !important; padding: 0 !important; }
+  .mobile-cards-table tr { display: table-row !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .mobile-cards-table td { display: table-cell !important; border-bottom: 1px solid #edf2f7 !important; text-align: right !important; padding: 7px 8px !important; }
+  .mobile-cards-table td::before { display: none !important; }
   .print-doc, .quote-doc { border: none !important; padding: 0 !important; }
 }

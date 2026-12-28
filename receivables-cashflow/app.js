@@ -17,7 +17,16 @@
     }
   }, true);
 
-  const STORAGE_KEY = "receivables_cashflow_demo_v3";
+  const STORAGE_KEY = "receivables_cashflow_demo_v4";
+  const DEFAULT_BRANDING = {
+    name: "اسم منشأتك",
+    cr: "1010-XXXX-XX",
+    vat: "",
+    iban: "SAXX-XXXX-XXXX-XXXX-XXXX-XXXX",
+    phone: "05X-XXX-XXXX",
+    logoDataUrl: ""
+  };
+  const DEFAULT_LOGO_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><path d="M6 15h4"/></svg>`;
 
   function todayPlus(days) {
     const d = new Date();
@@ -27,6 +36,18 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function formatHijri(isoStr) {
+    if (!isoStr) return "";
+    try {
+      const d = new Date(isoStr + "T12:00:00");
+      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+        day: "numeric", month: "long", year: "numeric"
+      }).format(d);
+    } catch (_) {
+      return "";
+    }
   }
 
   function daysBetweenToday(dateStr) {
@@ -48,6 +69,7 @@
 
   function getSeedData() {
     return {
+      branding: { ...DEFAULT_BRANDING },
       startingCash: 25000,
       receivables: [
         {
@@ -61,7 +83,26 @@
           promiseDate: todayPlus(-12),
           expectedIn30: false,
           stage: "إشعار نهائي",
-          notes: "وعد بالسداد قبل أسبوعين ولم يتم التحويل. متأخر جداً ويستنزف السيولة."
+          notes: "وعد بالسداد قبل أسبوعين ولم يتم التحويل. متأخر جداً ويستنزف السيولة.",
+          payments: [
+            { date: todayPlus(-65), amount: 18000, method: "تحويل بنكي", ref: "دفعة أولى" }
+          ]
+        },
+        {
+          id: "INV-407",
+          client: "مؤسسة البنيان الحديث للمقاولات",
+          phone: "05X-XXX-0401",
+          project: "أعمال تمديدات إضافية — الملحق الشمالي",
+          total: 22000,
+          paid: 5000,
+          dueDate: todayPlus(-35),
+          promiseDate: todayPlus(-2),
+          expectedIn30: false,
+          stage: "مطالبة رسمية",
+          notes: "فاتورة ثانية لنفس العميل — يظهر تجميعها في كشف الحساب الموحّد.",
+          payments: [
+            { date: todayPlus(-15), amount: 5000, method: "تحويل بنكي", ref: "دفعة جزئية" }
+          ]
         },
         {
           id: "INV-402",
@@ -74,7 +115,10 @@
           promiseDate: todayPlus(-4),
           expectedIn30: false,
           stage: "مطالبة رسمية",
-          notes: "أُرسلت المطالبة الرسمية لقسم الحسابات بانتظار جدولة الشيك."
+          notes: "أُرسلت المطالبة الرسمية لقسم الحسابات بانتظار جدولة الشيك.",
+          payments: [
+            { date: todayPlus(-40), amount: 10000, method: "شيك", ref: "شيك رقم 1042" }
+          ]
         },
         {
           id: "INV-403",
@@ -87,7 +131,10 @@
           promiseDate: todayPlus(6),
           expectedIn30: true,
           stage: "تذكير ودي",
-          notes: "المسؤول المالي أكد التحويل مطلع الأسبوع القادم."
+          notes: "المسؤول المالي أكد التحويل مطلع الأسبوع القادم.",
+          payments: [
+            { date: todayPlus(-20), amount: 5000, method: "تحويل بنكي", ref: "دفعة تحت الحساب" }
+          ]
         },
         {
           id: "INV-404",
@@ -100,7 +147,8 @@
           promiseDate: todayPlus(10),
           expectedIn30: true,
           stage: "متابعة اعتيادية",
-          notes: "فاتورة ضمن مدة السداد الأولى، تحتاج تذكير قبل يوم الاستحقاق الجديد."
+          notes: "فاتورة ضمن مدة السداد الأولى، تحتاج تذكير قبل يوم الاستحقاق الجديد.",
+          payments: []
         },
         {
           id: "INV-405",
@@ -113,7 +161,8 @@
           promiseDate: "",
           expectedIn30: true,
           stage: "متابعة اعتيادية",
-          notes: "لم يحن موعد الاستحقاق بعد."
+          notes: "لم يحن موعد الاستحقاق بعد.",
+          payments: []
         },
         {
           id: "INV-406",
@@ -126,7 +175,10 @@
           promiseDate: "",
           expectedIn30: false,
           stage: "محصّل",
-          notes: "تم التحصيل بالكامل بحوالة بنكية."
+          notes: "تم التحصيل بالكامل بحوالة بنكية.",
+          payments: [
+            { date: todayPlus(-25), amount: 31000, method: "تحويل بنكي", ref: "سداد كامل" }
+          ]
         }
       ],
       obligations: [
@@ -140,6 +192,8 @@
 
   let state = loadState();
   let activeStatementId = null;
+  let activeWaPhone = "";
+  let pendingLogoDataUrl = "";
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -147,7 +201,7 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2900);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 3100);
   }
 
   function loadState() {
@@ -156,9 +210,17 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.receivables) && Array.isArray(parsed.obligations)) {
+          parsed.branding = { ...DEFAULT_BRANDING, ...(parsed.branding || {}) };
           if (typeof parsed.startingCash !== "number" || Number.isNaN(parsed.startingCash)) {
             parsed.startingCash = 25000;
           }
+          parsed.receivables.forEach((r) => {
+            if (!Array.isArray(r.payments)) {
+              r.payments = Number(r.paid || 0) > 0
+                ? [{ date: r.dueDate || todayPlus(0), amount: Number(r.paid || 0), method: "تحويل بنكي", ref: "رصيد سابق" }]
+                : [];
+            }
+          });
           parsed.obligations.forEach((o) => {
             if (typeof o.paid !== "boolean") o.paid = false;
           });
@@ -203,6 +265,79 @@
     return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
   };
   const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
+
+  function openDirectWhatsapp(phone, text) {
+    const raw = String(phone || "").trim();
+    const hasMask = /[xX]/.test(raw);
+    const digits = raw.replace(/\D/g, "");
+    let waTarget = "";
+    if (!hasMask && digits.length >= 9) {
+      if (digits.startsWith("966")) waTarget = digits;
+      else if (digits.startsWith("05") && digits.length === 10) waTarget = "966" + digits.slice(1);
+      else if (digits.startsWith("5") && digits.length === 9) waTarget = "966" + digits;
+      else waTarget = digits;
+    }
+    const url = waTarget
+      ? `https://wa.me/${waTarget}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    if (!waTarget) {
+      showToast("تم فتح واتساب لاختيار جهة الاتصال (الرقم التجريبي مقنّع للخصوصية — أدخل رقماً حقيقياً للإرسال المباشر).");
+    }
+  }
+
+  function applyBrandingUI() {
+    const b = state.branding || DEFAULT_BRANDING;
+    const isCustom = b.name && b.name.trim() && b.name.trim() !== DEFAULT_BRANDING.name;
+    document.getElementById("brandTitleText").textContent = isCustom ? b.name.trim() : "الذمم والسيولة";
+    document.getElementById("brandSubText").textContent = isCustom ? "نظام الذمم والتحصيل المخصّص" : "مراقبة التحصيل والتدفق النقدي";
+    document.getElementById("topbarBrandSub").textContent = isCustom
+      ? `مخصّص لـ ${b.name.trim()}${b.cr ? " • س.ت: " + b.cr : ""}`
+      : "مثال تطبيقي لحماية السيولة والتحصيل — يُخصّص باسم وهيكلة منشأتك";
+
+    const logoBox = document.getElementById("brandLogoBox");
+    if (b.logoDataUrl) {
+      logoBox.innerHTML = `<img src="${b.logoDataUrl}" alt="شعار المنشأة" />`;
+    } else {
+      logoBox.innerHTML = DEFAULT_LOGO_SVG;
+    }
+
+    const today = todayPlus(0);
+    const hijri = formatHijri(today);
+    document.getElementById("topbarDateBadge").innerHTML = `${ltrHtml(today)}${hijri ? ` <span>•</span> <span>${escapeHtml(hijri)}</span>` : ""}`;
+  }
+
+  function renderLetterheadHtml(docTitle, docSub, docCode, docDate) {
+    const b = state.branding || DEFAULT_BRANDING;
+    const hijri = formatHijri(docDate);
+    const metaParts = [];
+    if (b.cr) metaParts.push(`<span>س.ت: ${ltrHtml(b.cr)}</span>`);
+    if (b.vat) metaParts.push(`<span>ضريبي: ${ltrHtml(b.vat)}</span>`);
+    if (b.phone) metaParts.push(`<span>جوال: ${ltrHtml(b.phone)}</span>`);
+    return `
+      <div class="print-head">
+        <div class="letterhead-brand">
+          ${b.logoDataUrl ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : ""}
+          <div>
+            <h2 style="color:var(--navy);font-size:1.22rem">${escapeHtml(b.name || DEFAULT_BRANDING.name)} — ${escapeHtml(docTitle)}</h2>
+            <p style="font-size:0.8rem;color:var(--muted)">${escapeHtml(docSub)}</p>
+            ${metaParts.length ? `<div class="letterhead-meta">${metaParts.join(" • ")}</div>` : ""}
+          </div>
+        </div>
+        <div style="text-align:left">
+          <div class="num" style="font-size:1.02rem;font-weight:700;color:var(--emerald-dark)">${ltrHtml(docCode)}</div>
+          <div class="num" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
+          ${hijri ? `<div style="font-size:0.76rem;color:var(--emerald-dark)">${escapeHtml(hijri)}</div>` : ""}
+        </div>
+      </div>
+      ${b.iban ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--emerald-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
+  }
+
+  function renderLogoPreview(url) {
+    const prev = document.getElementById("brLogoPreview");
+    if (url) prev.innerHTML = `<img src="${url}" alt="معاينة الشعار" />`;
+    else prev.textContent = "لا يوجد شعار";
+  }
 
   const remaining = (r) => Math.max(0, Number(r.total || 0) - Number(r.paid || 0));
   const overdueDays = (r) => remaining(r) > 0 ? daysBetweenToday(r.dueDate) : 0;
@@ -295,6 +430,18 @@
       open, totalPending, over60, over60Pct, startingCash, expectedIn30, out30, netFlow30, endingCash30,
       top2Pct, top2Names: sortedClients.slice(0, 2).map((x) => x[0]), brokenPromises
     };
+  }
+
+  function populateClientStatementSelect() {
+    const sel = document.getElementById("clientStatementSelect");
+    if (!sel) return;
+    const prev = sel.value;
+    const clients = [...new Set(state.receivables.map((r) => r.client).filter(Boolean))];
+    sel.innerHTML = clients.map((c) => {
+      const cnt = state.receivables.filter((r) => r.client === c).length;
+      return `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${cnt})</option>`;
+    }).join("");
+    if (clients.includes(prev)) sel.value = prev;
   }
 
   function renderDashboard() {
@@ -402,13 +549,13 @@
     document.getElementById("priorityBody").innerHTML = prio.length
       ? prio.map((r) => `
         <tr>
-          <td class="num cell-title">${ltrHtml(r.id)}</td>
-          <td><div class="cell-title">${escapeHtml(r.client)}</div><div class="cell-sub">${escapeHtml(r.project)}</div></td>
-          <td>${ageBadge(r)}</td>
-          <td class="num cell-title">${fmtSARHtml(remaining(r))}</td>
-          <td>${r.promiseDate ? `<div class="num">${ltrHtml(r.promiseDate)}</div>${isBrokenPromise(r) ? `<span class="badge b-danger">وعد مكسور</span>` : ""}` : `<span class="cell-sub">لا يوجد</span>`}</td>
-          <td>${stageBadge(r.stage)}</td>
-          <td>
+          <td data-label="رقم المطالبة" class="num cell-title">${ltrHtml(r.id)}</td>
+          <td data-label="العميل / المشروع"><div><div class="cell-title">${escapeHtml(r.client)}</div><div class="cell-sub">${escapeHtml(r.project)}</div></div></td>
+          <td data-label="العمر">${ageBadge(r)}</td>
+          <td data-label="المتبقي" class="num cell-title">${fmtSARHtml(remaining(r))}</td>
+          <td data-label="وعد السداد">${r.promiseDate ? `<div><div class="num">${ltrHtml(r.promiseDate)}</div>${isBrokenPromise(r) ? `<span class="badge b-danger">وعد مكسور</span>` : ""}</div>` : `<span class="cell-sub">لا يوجد</span>`}</td>
+          <td data-label="المرحلة">${stageBadge(r.stage)}</td>
+          <td data-label="إجراء">
             <div style="display:flex;gap:5px;flex-wrap:nowrap">
               <button class="btn btn-primary btn-sm" data-pay="${escapeHtml(r.id)}">دفعة</button>
               <button class="btn btn-secondary btn-sm" data-statement="${escapeHtml(r.id)}">مطالبة</button>
@@ -419,6 +566,7 @@
   }
 
   function renderRegister() {
+    populateClientStatementSelect();
     const q = document.getElementById("recSearch").value.trim().toLowerCase();
     const filter = document.getElementById("agingFilter").value;
     const list = state.receivables.filter((r) => {
@@ -435,14 +583,14 @@
         const rem = remaining(r);
         return `
           <tr>
-            <td class="num cell-title">${ltrHtml(r.id)}</td>
-            <td><div class="cell-title">${escapeHtml(r.client)}</div><div class="cell-sub">${escapeHtml(r.project)}</div></td>
-            <td><div class="num">${ltrHtml(r.dueDate)}</div><div style="margin-top:3px">${ageBadge(r)}</div></td>
-            <td><div class="num cell-title">${fmtSARHtml(rem)}</div><div class="cell-sub num">من أصل ${fmtSARHtml(r.total)}</div></td>
-            <td>${r.promiseDate ? `<div class="num">${ltrHtml(r.promiseDate)}</div>${isBrokenPromise(r) ? `<span class="badge b-danger">مكسور</span>` : ""}` : `<span class="cell-sub">—</span>`}</td>
-            <td>${stageBadge(r.stage)}</td>
-            <td>
-              <div style="display:flex;gap:5px;flex-wrap:nowrap">
+            <td data-label="رقم المطالبة" class="num cell-title">${ltrHtml(r.id)}</td>
+            <td data-label="العميل والمشروع"><div><div class="cell-title">${escapeHtml(r.client)}</div><div class="cell-sub">${escapeHtml(r.project)}</div></div></td>
+            <td data-label="الاستحقاق"><div><div class="num">${ltrHtml(r.dueDate)}</div><div style="margin-top:3px">${ageBadge(r)}</div></div></td>
+            <td data-label="المتبقي / الإجمالي"><div><div class="num cell-title">${fmtSARHtml(rem)}</div><div class="cell-sub num">من أصل ${fmtSARHtml(r.total)}</div></div></td>
+            <td data-label="وعد السداد">${r.promiseDate ? `<div><div class="num">${ltrHtml(r.promiseDate)}</div>${isBrokenPromise(r) ? `<span class="badge b-danger">مكسور</span>` : ""}</div>` : `<span class="cell-sub">—</span>`}</td>
+            <td data-label="المرحلة">${stageBadge(r.stage)}</td>
+            <td data-label="إجراءات">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
                 ${rem > 0 ? `<button class="btn btn-primary btn-sm" data-pay="${escapeHtml(r.id)}">دفعة</button>` : ""}
                 <button class="btn btn-secondary btn-sm" data-statement="${escapeHtml(r.id)}">كشف</button>
                 <button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(r.id)}">تعديل</button>
@@ -468,13 +616,13 @@
     document.getElementById("obligationsTableBody").innerHTML = sorted.length
       ? sorted.map((o) => `
         <tr style="${o.paid ? "opacity:0.65" : ""}">
-          <td class="num cell-title">${ltrHtml(o.id)}</td>
-          <td class="cell-title">${escapeHtml(o.title)}</td>
-          <td><span class="badge b-neutral">${escapeHtml(o.category)}</span></td>
-          <td class="num">${ltrHtml(o.dueDate)}</td>
-          <td class="num cell-title">${fmtSARHtml(o.amount)}</td>
-          <td><span class="badge ${o.paid ? "b-ok" : "b-warn"}">${o.paid ? "مدفوع" : "مستحق"}</span></td>
-          <td>
+          <td data-label="الرقم" class="num cell-title">${ltrHtml(o.id)}</td>
+          <td data-label="الالتزام" class="cell-title">${escapeHtml(o.title)}</td>
+          <td data-label="التصنيف"><span class="badge b-neutral">${escapeHtml(o.category)}</span></td>
+          <td data-label="الاستحقاق" class="num">${ltrHtml(o.dueDate)}</td>
+          <td data-label="المبلغ" class="num cell-title">${fmtSARHtml(o.amount)}</td>
+          <td data-label="الحالة"><span class="badge ${o.paid ? "b-ok" : "b-warn"}">${o.paid ? "مدفوع" : "مستحق"}</span></td>
+          <td data-label="إجراءات">
             <div style="display:flex;gap:5px;flex-wrap:nowrap">
               <button class="btn ${o.paid ? "btn-secondary" : "btn-primary"} btn-sm" data-toggle-ob-paid="${escapeHtml(o.id)}">${o.paid ? "تراجع" : "تم السداد"}</button>
               <button class="btn btn-danger btn-sm" data-del-ob="${escapeHtml(o.id)}">&times;</button>
@@ -485,54 +633,149 @@
   }
 
   function renderAll() {
+    applyBrandingUI();
     renderDashboard();
     renderRegister();
     renderObligations();
   }
 
   function buildEscalationMessage(r, tone) {
+    const b = state.branding || DEFAULT_BRANDING;
     const rem = fmtSAR(remaining(r));
     const age = overdueDays(r);
+    const ibanLine = b.iban ? `\nالآيبان للتحويل: ${b.iban}` : "";
+    const sig = b.name && b.name !== DEFAULT_BRANDING.name ? `\nمع التحية، ${b.name}` : "";
     if (tone === "final") {
-      return `إشعار نهائي بسداد مستحق متأخر\nالسادة/ ${r.client}،\nنحيطكم علماً بأن المطالبة رقم (${r.id}) بمبلغ متبقٍ ${rem} عن (${r.project}) متأخرة منذ ${arCount(age, "يوم واحد", "يومين", "أيام", "يوماً")}.\nنرجو إتمام السداد خلال 3 أيام عمل أو إشعارنا بموعد تحويل مؤكد تفادياً لتجميد أي أعمال قادمة واتخاذ الإجراءات النظامية لحفظ الحقوق.`;
+      return `إشعار نهائي بسداد مستحق متأخر\nالسادة/ ${r.client}،\nنحيطكم علماً بأن المطالبة رقم (${r.id}) بمبلغ متبقٍ ${rem} عن (${r.project}) متأخرة منذ ${arCount(age, "يوم واحد", "يومين", "أيام", "يوماً")}.\nنرجو إتمام السداد خلال 3 أيام عمل أو إشعارنا بموعد تحويل مؤكد تفادياً لتجميد أي أعمال قادمة واتخاذ الإجراءات النظامية لحفظ الحقوق.${ibanLine}${sig}`;
     }
     if (tone === "formal") {
-      return `السلام عليكم ورحمة الله، السادة/ ${r.client}،\nنأمل منكم مراجعة المطالبة المستحقة رقم (${r.id}) الخاصة بـ (${r.project}).\nالمبلغ المتبقي للسداد: ${rem} (تاريخ الاستحقاق: ${r.dueDate}${age > 0 ? ` — متأخرة ${arCount(age, "يوم واحد", "يومين", "أيام", "يوماً")}` : ""}).\nنرجو إفادتنا بموعد التحويل البنكي لإقفال الرصيد وتحديث كشف الحساب.`;
+      return `السلام عليكم ورحمة الله، السادة/ ${r.client}،\nنأمل منكم مراجعة المطالبة المستحقة رقم (${r.id}) الخاصة بـ (${r.project}).\nالمبلغ المتبقي للسداد: ${rem} (تاريخ الاستحقاق: ${r.dueDate}${age > 0 ? ` — متأخرة ${arCount(age, "يوم واحد", "يومين", "أيام", "يوماً")}` : ""}).\nنرجو إفادتنا بموعد التحويل البنكي لإقفال الرصيد وتحديث كشف الحساب.${ibanLine}${sig}`;
     }
-    return `السلام عليكم أستاذ/ ${r.client}،\nنودّ تذكيركم بلطف بالمطالبة رقم (${r.id}) الخاصة بـ (${r.project}) بمبلغ متبقٍ قدره ${rem}.\nشاكرين لكم حسن تعاونكم وتأكيد موعد السداد عند التيسّر.`;
+    return `السلام عليكم أستاذ/ ${r.client}،\nنودّ تذكيركم بلطف بالمطالبة رقم (${r.id}) الخاصة بـ (${r.project}) بمبلغ متبقٍ قدره ${rem}.\nشاكرين لكم حسن تعاونكم وتأكيد موعد السداد عند التيسّر.${ibanLine}${sig}`;
   }
 
   function openStatementModal(id) {
     const r = state.receivables.find((x) => x.id === id);
     if (!r) return;
     activeStatementId = id;
+    activeWaPhone = r.phone || "";
     const defaultTone = overdueDays(r) > 60 ? "final" : overdueDays(r) > 30 ? "formal" : "friendly";
+    document.getElementById("printModalTitle").textContent = `كشف مطالبة (${r.id}) ورسالة تحصيل متدرجة`;
+    document.getElementById("waToneRow").style.display = "flex";
     document.getElementById("waToneSelect").value = defaultTone;
+
+    const payments = Array.isArray(r.payments) ? [...r.payments].sort((a, b) => String(a.date).localeCompare(String(b.date))) : [];
+    const payHistoryHtml = payments.length
+      ? `<div>
+          <div class="print-section-title">سجل الدفعات المحصّلة (${payments.length})</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>التاريخ</th><th>طريقة السداد</th><th>المرجع / البيان</th><th>المبلغ</th></tr></thead>
+              <tbody>${payments.map((p) => `<tr><td class="num">${ltrHtml(p.date)}</td><td>${escapeHtml(p.method || "تحويل بنكي")}</td><td>${escapeHtml(p.ref || "—")}</td><td class="num"><strong>${fmtSARHtml(p.amount)}</strong></td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        </div>`
+      : `<div style="font-size:0.8rem;color:var(--muted)">لا توجد دفعات محصّلة مسجّلة لهذه المطالبة حتى الآن.</div>`;
+
     document.getElementById("printContent").innerHTML = `
       <div class="print-doc">
-        <div class="print-head">
-          <div>
-            <h2 style="color:var(--navy);font-size:1.25rem">اسم منشأتك — كشف مطالبة مالية</h2>
-            <p style="font-size:0.82rem;color:var(--muted)">ملخص رصيد عميل (نموذج تجريبي مخصّص)</p>
-          </div>
-          <div style="text-align:left">
-            <div class="num" style="font-size:1.05rem;font-weight:700;color:var(--emerald-dark)">${ltrHtml(r.id)}</div>
-            <div class="num" style="font-size:0.8rem;color:var(--muted)">تاريخ الإصدار: ${ltrHtml(todayPlus(0))}</div>
-          </div>
-        </div>
+        ${renderLetterheadHtml("كشف مطالبة مالية", "ملخص رصيد مطالبة وسجل الدفعات", r.id, todayPlus(0))}
         <div class="print-grid">
           <div class="print-row"><strong>العميل:</strong><span>${escapeHtml(r.client)}</span></div>
           <div class="print-row"><strong>الجوال:</strong><span class="num">${ltrHtml(r.phone || "—")}</span></div>
           <div class="print-row"><strong>المشروع:</strong><span>${escapeHtml(r.project)}</span></div>
-          <div class="print-row"><strong>تاريخ الاستحقاق:</strong><span class="num">${ltrHtml(r.dueDate)}</span></div>
+          <div class="print-row"><strong>تاريخ الاستحقاق:</strong><span class="num">${ltrHtml(r.dueDate)} (${escapeHtml(formatHijri(r.dueDate))})</span></div>
           <div class="print-row"><strong>إجمالي المطالبة:</strong><span class="num">${fmtSARHtml(r.total)}</span></div>
           <div class="print-row"><strong>المحصّل سابقاً:</strong><span class="num">${fmtSARHtml(r.paid)}</span></div>
           <div class="print-row"><strong>المبلغ المتبقي:</strong><strong class="num" style="color:var(--red)">${fmtSARHtml(remaining(r))}</strong></div>
           <div class="print-row"><strong>مرحلة المتابعة:</strong><span>${escapeHtml(r.stage)}</span></div>
         </div>
-        ${r.notes ? `<div style="background:#f8fafc;border-right:3px solid var(--emerald);padding:10px 12px;border-radius:8px;font-size:0.85rem"><strong>ملاحظات المتابعة:</strong> ${escapeHtml(r.notes)}</div>` : ""}
+        ${payHistoryHtml}
+        ${r.notes ? `<div style="background:#f8fafc;border-right:3px solid var(--emerald);padding:10px 12px;border-radius:8px;font-size:0.84rem"><strong>ملاحظات المتابعة:</strong> ${escapeHtml(r.notes)}</div>` : ""}
       </div>`;
     document.getElementById("waPreviewText").value = buildEscalationMessage(r, defaultTone);
+    document.body.classList.add("has-print-modal");
+    document.getElementById("printModal").classList.add("open", "print-active");
+  }
+
+  function openClientStatement(clientName) {
+    const items = state.receivables
+      .filter((r) => r.client === clientName)
+      .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+    if (!items.length) return;
+
+    activeStatementId = null;
+    activeWaPhone = items[0].phone || "";
+    const totalBilled = items.reduce((s, r) => s + Number(r.total || 0), 0);
+    const totalPaid = items.reduce((s, r) => s + Number(r.paid || 0), 0);
+    const totalBalance = items.reduce((s, r) => s + remaining(r), 0);
+    const over60 = items.filter((r) => remaining(r) > 0 && overdueDays(r) > 60).reduce((s, r) => s + remaining(r), 0);
+
+    const allPayments = [];
+    items.forEach((r) => {
+      (r.payments || []).forEach((p) => {
+        allPayments.push({ invId: r.id, ...p });
+      });
+    });
+    allPayments.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+    document.getElementById("printModalTitle").textContent = `كشف حساب عميل موحّد: ${clientName}`;
+    document.getElementById("waToneRow").style.display = "none";
+
+    document.getElementById("printContent").innerHTML = `
+      <div class="print-doc">
+        ${renderLetterheadHtml("كشف حساب عميل موحّد", `العميل: ${clientName}`, `STMT-${items.length}`, todayPlus(0))}
+        <div class="client-kpis">
+          <div class="client-kpi"><span>إجمالي الفواتير</span><strong class="num">${fmtSARHtml(totalBilled)}</strong></div>
+          <div class="client-kpi"><span>إجمالي المحصّل</span><strong class="num" style="color:var(--emerald-dark)">${fmtSARHtml(totalPaid)}</strong></div>
+          <div class="client-kpi"><span>صافي الرصيد المستحق</span><strong class="num" style="color:${totalBalance > 0 ? "var(--red)" : "var(--emerald-dark)"}">${fmtSARHtml(totalBalance)}</strong></div>
+          <div class="client-kpi"><span>متأخر (+60 يوماً)</span><strong class="num" style="color:${over60 > 0 ? "var(--red)" : "var(--navy)"}">${fmtSARHtml(over60)}</strong></div>
+        </div>
+        <div>
+          <div class="print-section-title">تفصيل المطالبات والفواتير (${items.length})</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>الرقم</th><th>المشروع / البيان</th><th>الاستحقاق</th><th>الإجمالي</th><th>المحصّل</th><th>المتبقي</th><th>الحالة</th></tr></thead>
+              <tbody>
+                ${items.map((r) => `
+                  <tr>
+                    <td class="num"><strong>${ltrHtml(r.id)}</strong></td>
+                    <td>${escapeHtml(r.project)}</td>
+                    <td class="num">${ltrHtml(r.dueDate)}</td>
+                    <td class="num">${fmtSARHtml(r.total)}</td>
+                    <td class="num">${fmtSARHtml(r.paid)}</td>
+                    <td class="num"><strong>${fmtSARHtml(remaining(r))}</strong></td>
+                    <td>${escapeHtml(r.stage)}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="print-section-title">سجل الدفعات الموحّد (${allPayments.length})</div>
+          ${allPayments.length ? `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>التاريخ</th><th>المطالبة</th><th>الطريقة</th><th>المرجع</th><th>المبلغ</th></tr></thead>
+              <tbody>
+                ${allPayments.map((p) => `<tr><td class="num">${ltrHtml(p.date)}</td><td class="num">${ltrHtml(p.invId)}</td><td>${escapeHtml(p.method || "تحويل بنكي")}</td><td>${escapeHtml(p.ref || "—")}</td><td class="num"><strong>${fmtSARHtml(p.amount)}</strong></td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>` : `<div style="font-size:0.8rem;color:var(--muted)">لا توجد دفعات مسجلة حتى الآن.</div>`}
+        </div>
+      </div>`;
+
+    const b = state.branding || DEFAULT_BRANDING;
+    const openLines = items.filter((r) => remaining(r) > 0).map((r) => `- ${r.id} (${r.project}): متبقٍ ${fmtSAR(remaining(r))} [استحقاق ${r.dueDate}]`);
+    document.getElementById("waPreviewText").value =
+      `السلام عليكم السادة/ ${clientName}،\n` +
+      `نرسل لكم ملخص كشف الحساب الموحّد بتاريخ ${todayPlus(0)} (${formatHijri(todayPlus(0))}):\n` +
+      `• إجمالي الفواتير: ${fmtSAR(totalBilled)}\n` +
+      `• إجمالي المحصّل: ${fmtSAR(totalPaid)}\n` +
+      `• صافي الرصيد المستحق: ${fmtSAR(totalBalance)}\n` +
+      (openLines.length ? `\nالفواتير المفتوحة:\n${openLines.join("\n")}` : "") +
+      (b.iban ? `\n\nالآيبان البنكي للتحويل: ${b.iban}` : "");
+
     document.body.classList.add("has-print-modal");
     document.getElementById("printModal").classList.add("open", "print-active");
   }
@@ -560,16 +803,29 @@
     document.getElementById("payRecId").value = id;
     document.getElementById("paySummary").innerHTML = `<strong>${escapeHtml(r.client)}</strong> (${ltrHtml(r.id)})<br/>المبلغ المتبقي حالياً: <strong class="num" style="color:var(--red)">${fmtSARHtml(rem)}</strong>`;
     document.getElementById("payAmount").value = rem;
-    document.getElementById("payAmount").max = rem;
+    document.getElementById("payMethod").value = "تحويل بنكي";
     document.getElementById("payNote").value = "";
     openModal("payModal");
   }
 
+  function openBrandingModal() {
+    const b = state.branding || DEFAULT_BRANDING;
+    document.getElementById("brName").value = b.name || "";
+    document.getElementById("brCr").value = b.cr || "";
+    document.getElementById("brVat").value = b.vat || "";
+    document.getElementById("brIban").value = b.iban || "";
+    document.getElementById("brPhone").value = b.phone || "";
+    document.getElementById("brLogoFile").value = "";
+    pendingLogoDataUrl = b.logoDataUrl || "";
+    renderLogoPreview(pendingLogoDataUrl);
+    openModal("brandingModal");
+  }
+
   function exportCsv() {
-    const headers = ["الرقم", "العميل", "الجوال", "المشروع", "الإجمالي", "المحصّل", "المتبقي", "تاريخ الاستحقاق", "عمر التأخير (يوم)", "وعد السداد", "المرحلة", "ملاحظات"];
+    const headers = ["الرقم", "العميل", "الجوال", "المشروع", "الإجمالي", "المحصّل", "المتبقي", "تاريخ الاستحقاق", "عمر التأخير (يوم)", "وعد السداد", "المرحلة", "عدد الدفعات", "ملاحظات"];
     const rows = state.receivables.map((r) => [
       r.id, r.client, r.phone, r.project, r.total, r.paid, remaining(r),
-      r.dueDate, Math.max(0, overdueDays(r)), r.promiseDate || "", r.stage, r.notes
+      r.dueDate, Math.max(0, overdueDays(r)), r.promiseDate || "", r.stage, (r.payments || []).length, r.notes
     ]);
     const csv = "\uFEFF" + [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -591,12 +847,66 @@
   document.getElementById("sidebarOverlay").addEventListener("click", closeMobileSidebar);
   document.getElementById("gotoRegisterBtn").addEventListener("click", () => switchView("register"));
   document.getElementById("newRecBtn").addEventListener("click", () => openRecModal(null));
+  document.getElementById("openBrandingBtn").addEventListener("click", openBrandingModal);
+  document.getElementById("openClientStatementBtn").addEventListener("click", () => {
+    const client = document.getElementById("clientStatementSelect").value;
+    if (client) openClientStatement(client);
+  });
   document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
   document.getElementById("resetDemoBtn").addEventListener("click", () => {
     state = getSeedData();
     saveState();
     renderAll();
     showToast("تمت إعادة ضبط البيانات التجريبية بنجاح");
+  });
+
+  document.getElementById("brLogoFile").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 180;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        pendingLogoDataUrl = canvas.toDataURL("image/png");
+        renderLogoPreview(pendingLogoDataUrl);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("clearLogoBtn").addEventListener("click", () => {
+    pendingLogoDataUrl = "";
+    document.getElementById("brLogoFile").value = "";
+    renderLogoPreview("");
+  });
+  document.getElementById("resetBrandingBtn").addEventListener("click", () => {
+    state.branding = { ...DEFAULT_BRANDING };
+    pendingLogoDataUrl = "";
+    saveState();
+    closeModal("brandingModal");
+    renderAll();
+    showToast("تمت استعادة الهوية الافتراضية");
+  });
+  document.getElementById("brandingForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    state.branding = {
+      name: document.getElementById("brName").value.trim() || DEFAULT_BRANDING.name,
+      cr: document.getElementById("brCr").value.trim(),
+      vat: document.getElementById("brVat").value.trim(),
+      iban: document.getElementById("brIban").value.trim(),
+      phone: document.getElementById("brPhone").value.trim(),
+      logoDataUrl: pendingLogoDataUrl
+    };
+    saveState();
+    closeModal("brandingModal");
+    renderAll();
+    showToast(`تم تطبيق هوية «${state.branding.name}» على النظام والطباعة`);
   });
 
   document.getElementById("startingCashInput").addEventListener("input", (e) => {
@@ -619,10 +929,15 @@
   document.getElementById("recForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const existingId = document.getElementById("rcId").value;
+    const existing = existingId ? state.receivables.find((x) => x.id === existingId) : null;
     const total = Math.max(0, Number(document.getElementById("rcTotal").value || 0));
     const paid = Math.min(total, Math.max(0, Number(document.getElementById("rcPaid").value || 0)));
+    let payments = existing ? [...(existing.payments || [])] : [];
+    if (!existing && paid > 0) {
+      payments = [{ date: todayPlus(0), amount: paid, method: "تحويل بنكي", ref: "دفعة عند الإنشاء" }];
+    }
     const payload = {
-      id: existingId || nextSequentialId("INV", state.receivables, 406),
+      id: existingId || nextSequentialId("INV", state.receivables, 407),
       client: document.getElementById("rcClient").value.trim(),
       phone: document.getElementById("rcPhone").value.trim(),
       project: document.getElementById("rcProject").value.trim(),
@@ -632,7 +947,8 @@
       promiseDate: document.getElementById("rcPromiseDate").value,
       expectedIn30: document.getElementById("rcExpectedIn30").value === "yes",
       stage: paid >= total ? "محصّل" : document.getElementById("rcStage").value,
-      notes: document.getElementById("rcNotes").value.trim()
+      notes: document.getElementById("rcNotes").value.trim(),
+      payments
     };
     if (existingId) {
       const idx = state.receivables.findIndex((x) => x.id === existingId);
@@ -654,19 +970,24 @@
     if (!r) return;
     const amt = Number(document.getElementById("payAmount").value || 0);
     const appliedAmt = Math.min(remaining(r), Math.max(0, amt));
+    const method = document.getElementById("payMethod").value || "تحويل بنكي";
     const note = document.getElementById("payNote").value.trim();
+    if (appliedAmt <= 0) return;
+
+    if (!Array.isArray(r.payments)) r.payments = [];
+    r.payments.push({ date: todayPlus(0), amount: appliedAmt, method, ref: note || "دفعة محصّلة" });
     r.paid = Math.min(Number(r.total || 0), Number(r.paid || 0) + appliedAmt);
     if (remaining(r) <= 0) {
       r.stage = "محصّل";
       r.expectedIn30 = false;
     }
-    if (note && appliedAmt > 0) {
-      r.notes = (r.notes ? r.notes + " | " : "") + `[${todayPlus(0)}] دفعة ${fmtSAR(appliedAmt)}: ${note}`;
+    if (note) {
+      r.notes = (r.notes ? r.notes + " | " : "") + `[${todayPlus(0)}] ${method} ${fmtSAR(appliedAmt)}: ${note}`;
     }
     saveState();
     closeModal("payModal");
     renderAll();
-    showToast(remaining(r) <= 0 ? `تم إقفال المطالبة ${id} بالكامل (المسجّل: ${fmtSAR(appliedAmt)})` : `تم تسجيل دفعة ${fmtSAR(appliedAmt)} للمطالبة ${id}`);
+    showToast(remaining(r) <= 0 ? `تم إقفال المطالبة ${id} بالكامل (${fmtSAR(appliedAmt)})` : `تم تسجيل دفعة ${fmtSAR(appliedAmt)} (${method}) للمطالبة ${id}`);
   });
 
   document.getElementById("obForm").addEventListener("submit", (e) => {
@@ -693,6 +1014,9 @@
   });
 
   document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
+  document.getElementById("openWaDirectBtn").addEventListener("click", () => {
+    openDirectWhatsapp(activeWaPhone, document.getElementById("waPreviewText").value);
+  });
   document.getElementById("copyWaBtn").addEventListener("click", async () => {
     const text = document.getElementById("waPreviewText").value;
     try {
@@ -748,7 +1072,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      ["recModal", "payModal", "printModal"].forEach(closeModal);
+      ["brandingModal", "recModal", "payModal", "printModal"].forEach(closeModal);
       closeMobileSidebar();
     }
   });

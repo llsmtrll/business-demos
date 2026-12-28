@@ -1,0 +1,26 @@
+{
+  "name": "مراقبة الذمم والسيولة النقدية",
+  "short_name": "الذمم والسيولة",
+  "description": "نموذج تفاعلي لتحليل أعمار الذمم، وعود السداد، كشف حساب العميل الموحّد، وتوقع صافي السيولة لـ 30 يوماً.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/receivables-cashflow/index.html",
+  "scope": "/receivables-cashflow/",
+  "display": "standalone",
+  "theme_color": "#0F4C3A",
+  "background_color": "#F7F6F2",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

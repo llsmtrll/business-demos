@@ -1,0 +1,26 @@
+{
+  "name": "حلول تشغيل رقمية مخصصة للمنشآت",
+  "short_name": "حلول تشغيلية",
+  "description": "معرض نماذج تفاعلية لحلول تشغيل ورقابة رقمية مخصّصة وتمكين عملي بالذكاء الاصطناعي للمنشآت السعودية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0F4C3A",
+  "background_color": "#F7F6F2",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

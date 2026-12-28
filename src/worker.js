@@ -74,7 +74,7 @@ function isAllowedOrigin(request) {
       return false;
     }
   }
-  return true;
+  return false;
 }
 
 async function resolveSecret(val) {
@@ -244,11 +244,11 @@ async function handleContactConfig(request, env) {
 
     console.warn(JSON.stringify({ event: "contact_config_missing" }));
     return jsonResponse({
-      ok: false,
+      ok: true,
+      provider: "web3forms",
       turnstileEnabled,
-      turnstileSiteKey: turnstileEnabled ? turnstileSiteKey : "",
-      message: "خدمة التواصل غير مفعّلة حالياً."
-    }, 503);
+      turnstileSiteKey: turnstileEnabled ? turnstileSiteKey : ""
+    }, 200);
   } catch (err) {
     console.error(JSON.stringify({
       event: "contact_config_error",

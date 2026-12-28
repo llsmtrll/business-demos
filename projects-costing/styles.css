@@ -265,7 +265,7 @@ tbody tr:hover { background: #f8fbfd; }
 @media (max-width: 560px) {
   .kpi-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .mobile-cards-table { min-width: 0 !important; width: 100%; }
   .mobile-cards-table thead { display: none; }
   .mobile-cards-table tbody { display: grid; gap: 10px; padding: 12px; }
@@ -291,10 +291,14 @@ tbody tr:hover { background: #f8fbfd; }
   .sidebar.open { right: 0; }
   .sidebar-overlay.open { display: block; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 55; }
   .mobile-menu-btn { display: grid; place-items: center; }
-  .topbar { padding: 12px 16px; }
+  .topbar { position: static; padding: 10px 14px; gap: 8px; }
   .content { padding: 16px 14px 36px; }
   .form-grid, .print-grid { grid-template-columns: 1fr; }
 }
+.nowrap, .topbar-date { white-space: nowrap; }
+.input.num { text-align: right; }
+.toast { background: #0f172a !important; color: #ffffff !important; border: 1px solid #334155 !important; }
+#printModal .modal-footer { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--border); z-index: 2; }
 @page { size: A4; margin: 12mm; }
 @media print {
   body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

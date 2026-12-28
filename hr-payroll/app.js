@@ -336,26 +336,26 @@
           : `<span class="badge b-res">${escapeHtml(e.nat)}</span>`;
         return `
           <tr data-emp-row="${escapeHtml(e.id)}">
-            <td>
+            <td data-label="الموظف والقسم">
               <div class="cell-title">${escapeHtml(e.name)} ${tierBadge}</div>
               <div class="cell-sub">${escapeHtml(e.role)} • ${escapeHtml(e.dept)}</div>
             </td>
-            <td><div class="num cell-title">${fmtSARHtml(p.fixedTotal)}</div><div class="cell-sub num">أساسي ${fmtSARHtml(p.basic)}</div></td>
-            <td>
+            <td data-label="الأساسي + البدلات"><div class="num cell-title">${fmtSARHtml(p.fixedTotal)}</div><div class="cell-sub num">أساسي ${fmtSARHtml(p.basic)}</div></td>
+            <td data-label="ساعات إضافي">
               <input class="input num inline-num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="0.5" data-inline-ot="${escapeHtml(e.id)}" value="${e.overtimeHours || 0}" />
               <div class="cell-sub num money-val" data-ot-pay style="text-align:center;color:var(--emerald)"><bdi dir="ltr">+${Math.round(p.overtimePay).toLocaleString("en-US")}</bdi>&nbsp;ر.س</div>
             </td>
-            <td>
+            <td data-label="أيام غياب">
               <input class="input num inline-num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="0.5" data-inline-abs="${escapeHtml(e.id)}" value="${e.absenceDays || 0}" />
               <div class="cell-sub num money-val" data-abs-ded style="text-align:center;color:var(--red)"><bdi dir="ltr">-${Math.round(p.absenceDed).toLocaleString("en-US")}</bdi>&nbsp;ر.س</div>
             </td>
-            <td>
+            <td data-label="التأمينات / السلفة">
               <div class="cell-sub num">موظف: ${fmtSARHtml(p.gosi)} • سلفة: ${fmtSARHtml(p.loanDed)}</div>
               <div class="cell-sub num">منشأة: ${fmtSARHtml(p.employerGosi)} (${ltrHtml(pctLabel(p.employerRate))})</div>
             </td>
-            <td class="num cell-title" data-net-pay style="font-size:0.96rem;color:var(--plum-dark)">${fmtSARHtml(p.net)}</td>
-            <td>
-              <div style="display:flex;gap:5px;flex-wrap:nowrap">
+            <td data-label="صافي الراتب" class="num cell-title" data-net-pay style="font-size:0.96rem;color:var(--plum-dark)">${fmtSARHtml(p.net)}</td>
+            <td data-label="إجراءات">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
                 <button class="btn btn-secondary btn-sm" data-slip="${escapeHtml(e.id)}">كشف</button>
                 <button class="btn btn-secondary btn-sm" data-edit-emp="${escapeHtml(e.id)}">تعديل</button>
                 <button class="btn btn-danger btn-sm" data-del-emp="${escapeHtml(e.id)}">&times;</button>
@@ -372,13 +372,13 @@
         const emp = empById(l.empId);
         return `
           <tr>
-            <td class="cell-title">${escapeHtml(emp ? emp.name : "موظف محذوف")}</td>
-            <td class="num">${fmtSARHtml(l.total)}</td>
-            <td class="num cell-title" style="color:${l.remaining > 0 ? "var(--amber)" : "var(--emerald)"}">${fmtSARHtml(l.remaining)}</td>
-            <td class="num">${fmtSARHtml(l.monthly)}</td>
-            <td class="num">${ltrHtml(l.date)}</td>
-            <td>
-              <div style="display:flex;gap:5px">
+            <td data-label="الموظف" class="cell-title">${escapeHtml(emp ? emp.name : "موظف محذوف")}</td>
+            <td data-label="إجمالي السلفة" class="num">${fmtSARHtml(l.total)}</td>
+            <td data-label="الرصيد المتبقي" class="num cell-title" style="color:${l.remaining > 0 ? "var(--amber)" : "var(--emerald)"}">${fmtSARHtml(l.remaining)}</td>
+            <td data-label="القسط الشهري" class="num">${fmtSARHtml(l.monthly)}</td>
+            <td data-label="تاريخ المنح" class="num">${ltrHtml(l.date)}</td>
+            <td data-label="إجراءات">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
                 ${l.remaining > 0 ? `<button class="btn btn-primary btn-sm" data-post-loan="${escapeHtml(l.id)}">ترحيل قسط</button>` : `<span class="badge b-saudi">مسدّدة</span>`}
                 <button class="btn btn-danger btn-sm" data-del-loan="${escapeHtml(l.id)}">&times;</button>
               </div>
@@ -392,14 +392,14 @@
         const emp = empById(c.empId);
         return `
           <tr>
-            <td class="num cell-title">${ltrHtml(c.id)}</td>
-            <td class="cell-title">${escapeHtml(emp ? emp.name : "موظف محذوف")}</td>
-            <td>${escapeHtml(c.item)}</td>
-            <td class="num">${fmtSARHtml(c.value)}</td>
-            <td class="num">${ltrHtml(c.date)}</td>
-            <td><span class="badge ${c.status === "بعهدة الموظف" ? "b-warn" : "b-saudi"}">${escapeHtml(c.status)}</span></td>
-            <td>
-              <div style="display:flex;gap:5px">
+            <td data-label="الرقم" class="num cell-title">${ltrHtml(c.id)}</td>
+            <td data-label="الموظف" class="cell-title">${escapeHtml(emp ? emp.name : "موظف محذوف")}</td>
+            <td data-label="العهدة">${escapeHtml(c.item)}</td>
+            <td data-label="القيمة التقديرية" class="num">${fmtSARHtml(c.value)}</td>
+            <td data-label="التاريخ" class="num">${ltrHtml(c.date)}</td>
+            <td data-label="الحالة"><span class="badge ${c.status === "بعهدة الموظف" ? "b-warn" : "b-saudi"}">${escapeHtml(c.status)}</span></td>
+            <td data-label="إجراءات">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
                 <button class="btn btn-secondary btn-sm" data-toggle-cu="${escapeHtml(c.id)}">${c.status === "بعهدة الموظف" ? "استرداد" : "إعادة تسليم"}</button>
                 <button class="btn btn-danger btn-sm" data-del-cu="${escapeHtml(c.id)}">&times;</button>
               </div>

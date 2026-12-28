@@ -79,6 +79,7 @@
   }
 
   function daysUntil(dateStr) {
+    if (!dateStr) return 9999;
     const target = new Date(dateStr + "T00:00:00");
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -317,38 +318,47 @@
     }
   }
 
+  function isSafeLogoDataUrl(url) {
+    return typeof url === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(url);
+  }
+
   function applyBrandingUI() {
     const b = state.branding || DEFAULT_BRANDING;
     const isCustom = b.name && b.name.trim() && b.name.trim() !== DEFAULT_BRANDING.name;
     document.getElementById("brandTitleText").textContent = isCustom ? b.name.trim() : "رادار الالتزامات";
     document.getElementById("brandSubText").textContent = isCustom ? "نظام الامتثال والتجديدات المخصّص" : "التراخيص والعمالة والأسطول";
-    document.getElementById("topbarBrandSub").textContent = isCustom
-      ? `مخصّص لـ ${b.name.trim()}${b.cr ? " • س.ت: " + b.cr : ""}`
+    document.getElementById("topbarBrandSub").innerHTML = isCustom
+      ? `مخصّص لـ ${escapeHtml(b.name.trim())}${b.cr ? ` • <span class="nowrap">س.ت: ${ltrHtml(b.cr)}</span>` : ""}`
       : "مثال تطبيقي لتفادي الغرامات وإيقاف الخدمات — يُخصّص باسم وهيكلة منشأتك";
 
     const logoBox = document.getElementById("brandLogoBox");
-    if (b.logoDataUrl) {
-      logoBox.innerHTML = `<img src="${b.logoDataUrl}" alt="شعار المنشأة" />`;
+    if (isSafeLogoDataUrl(b.logoDataUrl)) {
+      logoBox.textContent = "";
+      const img = document.createElement("img");
+      img.src = b.logoDataUrl;
+      img.alt = "شعار المنشأة";
+      logoBox.appendChild(img);
     } else {
       logoBox.innerHTML = DEFAULT_LOGO_SVG;
     }
 
     const today = todayPlus(0);
     const hijri = formatHijri(today);
-    document.getElementById("topbarDateBadge").innerHTML = `${ltrHtml(today)}${hijri ? ` <span>•</span> <span>${escapeHtml(hijri)}</span>` : ""}`;
+    document.getElementById("topbarDateBadge").innerHTML = `<span class="nowrap">${ltrHtml(today)}</span>${hijri ? ` <span>•</span> <span class="nowrap">${escapeHtml(hijri)}</span>` : ""}`;
   }
 
   function renderLetterheadHtml(docTitle, docSub, docCode, docDate) {
     const b = state.branding || DEFAULT_BRANDING;
     const hijri = formatHijri(docDate);
     const metaParts = [];
-    if (b.cr) metaParts.push(`<span>س.ت: ${ltrHtml(b.cr)}</span>`);
-    if (b.vat) metaParts.push(`<span>ضريبي: ${ltrHtml(b.vat)}</span>`);
-    if (b.phone) metaParts.push(`<span>جوال: ${ltrHtml(b.phone)}</span>`);
+    if (b.cr) metaParts.push(`<span class="nowrap">س.ت: ${ltrHtml(b.cr)}</span>`);
+    if (b.vat) metaParts.push(`<span class="nowrap">ضريبي: ${ltrHtml(b.vat)}</span>`);
+    if (b.phone) metaParts.push(`<span class="nowrap">جوال: ${ltrHtml(b.phone)}</span>`);
+    const safeLogo = isSafeLogoDataUrl(b.logoDataUrl) ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : "";
     return `
       <div class="print-head">
         <div class="letterhead-brand">
-          ${b.logoDataUrl ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : ""}
+          ${safeLogo}
           <div>
             <h2 style="color:var(--navy);font-size:1.22rem">${escapeHtml(b.name || DEFAULT_BRANDING.name)} — ${escapeHtml(docTitle)}</h2>
             <p style="font-size:0.8rem;color:var(--muted)">${escapeHtml(docSub)}</p>
@@ -357,16 +367,23 @@
         </div>
         <div style="text-align:left">
           <div class="num" style="font-size:1.02rem;font-weight:700;color:var(--amber-dark)">${ltrHtml(docCode)}</div>
-          <div class="num" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
-          ${hijri ? `<div style="font-size:0.76rem;color:var(--amber-dark)">${escapeHtml(hijri)}</div>` : ""}
+          <div class="num nowrap" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
+          ${hijri ? `<div class="nowrap" style="font-size:0.76rem;color:var(--amber-dark)">${escapeHtml(hijri)}</div>` : ""}
         </div>
       </div>`;
   }
 
   function renderLogoPreview(url) {
     const prev = document.getElementById("brLogoPreview");
-    if (url) prev.innerHTML = `<img src="${url}" alt="معاينة الشعار" />`;
-    else prev.textContent = "لا يوجد شعار";
+    if (isSafeLogoDataUrl(url)) {
+      prev.textContent = "";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "معاينة الشعار";
+      prev.appendChild(img);
+    } else {
+      prev.textContent = "لا يوجد شعار";
+    }
   }
 
   const isOpenDoc = (doc) => doc.status !== "مكتمل";
@@ -935,13 +952,15 @@
     if (renewBtn) {
       const doc = state.docs.find((x) => x.id === renewBtn.dataset.renew);
       if (doc) {
-        const periodSelect = document.querySelector(`[data-period-for="${doc.id}"]`);
+        const periodSelect = Array.from(document.querySelectorAll("[data-period-for]"))
+          .find((el) => el.dataset.periodFor === doc.id);
         const months = Number(renewBtn.dataset.renewMonths || (periodSelect ? periodSelect.value : defaultRenewMonths(doc)));
         doc.expiryDate = addMonths(doc.expiryDate, months);
-        doc.status = "مكتمل";
+        doc.status = "لم يبدأ";
+        doc.lastRenewedAt = todayPlus(0);
         saveState();
         renderAll();
-        showToast(`تم تمديد «${doc.title}» لمدة ${monthsLabel(months)} حتى ${doc.expiryDate}`);
+        showToast(`تم تمديد «${doc.title}» لمدة ${monthsLabel(months)} حتى ${doc.expiryDate} — وستستمر مراقبته تلقائياً`);
       }
       return;
     }

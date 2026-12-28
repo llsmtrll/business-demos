@@ -79,7 +79,7 @@
       ],
       expenses: [
         { id: "EX-801", projectId: "PRJ-701", category: "مواد وخامات", desc: "دكت ومواسير نحاس وعوازل حرارية", date: todayPlus(-18), amount: 64000 },
-        { id: "EX-802", projectId: "PRJ-701", category: "مقاولو باطن", desc: "مستخلص PC-903 — أعمال الجبس والتأسيس", date: todayPlus(-11), amount: 37800, certId: "PC-903" },
+        { id: "EX-802", projectId: "PRJ-701", category: "مقاولو باطن", desc: "مستخلص PC-903 — مؤسسة الإتقان لأعمال الجبس", date: todayPlus(-11), amount: 42000, certId: "PC-903" },
         { id: "EX-803", projectId: "PRJ-701", category: "عمالة ويوميات", desc: "يوميات عمالة إضافية ومقاولة تركيب", date: todayPlus(-5), amount: 29000 },
         { id: "EX-804", projectId: "PRJ-701", category: "هالك ونثريات", desc: "إعادة تنفيذ جزء من التمديدات ومشتريات عاجلة", date: todayPlus(-2), amount: 14500 },
         { id: "EX-805", projectId: "PRJ-702", category: "مواد وخامات", desc: "قطاعات ألمنيوم وزجاج مزدوج", date: todayPlus(-15), amount: 46000 },
@@ -91,7 +91,7 @@
       certs: [
         { id: "PC-901", projectId: "PRJ-701", type: "مستخلص مالك", desc: "المستخلص رقم 1 — تأسيسات التكييف والكهرباء", date: todayPlus(-14), previousWork: 0, workValue: 95000, advancePct: 10, retentionPct: 10, retentionReleaseDate: todayPlus(90), retentionReleased: false, vatRate: 0.15, vatMode: "zatca" },
         { id: "PC-902", projectId: "PRJ-702", type: "مستخلص مالك", desc: "المستخلص رقم 2 — توريد وتركيب الواجهة الشرقية", date: todayPlus(-6), previousWork: 45000, workValue: 68000, advancePct: 10, retentionPct: 10, retentionReleaseDate: todayPlus(14), retentionReleased: false, vatRate: 0.15, vatMode: "zatca" },
-        { id: "PC-903", projectId: "PRJ-701", type: "مستخلص مقاول باطن", desc: "مستخلص أعمال الجبس — المرحلة الأولى", date: todayPlus(-3), previousWork: 0, workValue: 42000, advancePct: 0, retentionPct: 10, retentionReleaseDate: todayPlus(60), retentionReleased: false, vatRate: 0, vatMode: "zatca" }
+        { id: "PC-903", projectId: "PRJ-701", type: "مستخلص مقاول باطن", subcontractor: "مؤسسة الإتقان لأعمال الجبس", desc: "مستخلص أعمال الجبس — المرحلة الأولى", date: todayPlus(-11), previousWork: 0, workValue: 42000, advancePct: 0, retentionPct: 10, retentionReleaseDate: todayPlus(60), retentionReleased: false, vatRate: 0, vatMode: "zatca" }
       ]
     };
   }
@@ -190,38 +190,47 @@
     }
   }
 
+  function isSafeLogoDataUrl(url) {
+    return typeof url === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(url);
+  }
+
   function applyBrandingUI() {
     const b = state.branding || DEFAULT_BRANDING;
     const isCustom = b.name && b.name.trim() && b.name.trim() !== DEFAULT_BRANDING.name;
     document.getElementById("brandTitleText").textContent = isCustom ? b.name.trim() : "المشاريع والتكلفة";
     document.getElementById("brandSubText").textContent = isCustom ? "نظام المشاريع والمستخلصات المخصّص" : "الميزانية والمستخلصات ومراكز التكلفة";
-    document.getElementById("topbarBrandSub").textContent = isCustom
-      ? `مخصّص لـ ${b.name.trim()}${b.cr ? " • س.ت: " + b.cr : ""}`
+    document.getElementById("topbarBrandSub").innerHTML = isCustom
+      ? `مخصّص لـ ${escapeHtml(b.name.trim())}${b.cr ? ` • <span class="nowrap">س.ت: ${ltrHtml(b.cr)}</span>` : ""}`
       : "مثال تطبيقي لرقابة تكلفة المشاريع والمستخلصات — يُخصّص باسم وهيكلة منشأتك";
 
     const logoBox = document.getElementById("brandLogoBox");
-    if (b.logoDataUrl) {
-      logoBox.innerHTML = `<img src="${b.logoDataUrl}" alt="شعار المنشأة" />`;
+    if (isSafeLogoDataUrl(b.logoDataUrl)) {
+      logoBox.textContent = "";
+      const img = document.createElement("img");
+      img.src = b.logoDataUrl;
+      img.alt = "شعار المنشأة";
+      logoBox.appendChild(img);
     } else {
       logoBox.innerHTML = DEFAULT_LOGO_SVG;
     }
 
     const today = todayPlus(0);
     const hijri = formatHijri(today);
-    document.getElementById("topbarDateBadge").innerHTML = `${ltrHtml(today)}${hijri ? ` <span>•</span> <span>${escapeHtml(hijri)}</span>` : ""}`;
+    document.getElementById("topbarDateBadge").innerHTML = `<span class="nowrap">${ltrHtml(today)}</span>${hijri ? ` <span>•</span> <span class="nowrap">${escapeHtml(hijri)}</span>` : ""}`;
   }
 
   function renderLetterheadHtml(docTitle, docSub, docCode, docDate) {
     const b = state.branding || DEFAULT_BRANDING;
     const hijri = formatHijri(docDate);
     const metaParts = [];
-    if (b.cr) metaParts.push(`<span>س.ت: ${ltrHtml(b.cr)}</span>`);
-    if (b.vat) metaParts.push(`<span>ضريبي: ${ltrHtml(b.vat)}</span>`);
-    if (b.phone) metaParts.push(`<span>جوال: ${ltrHtml(b.phone)}</span>`);
+    if (b.cr) metaParts.push(`<span class="nowrap">س.ت: ${ltrHtml(b.cr)}</span>`);
+    if (b.vat) metaParts.push(`<span class="nowrap">ضريبي: ${ltrHtml(b.vat)}</span>`);
+    if (b.phone) metaParts.push(`<span class="nowrap">جوال: ${ltrHtml(b.phone)}</span>`);
+    const safeLogo = isSafeLogoDataUrl(b.logoDataUrl) ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : "";
     return `
       <div class="print-head">
         <div class="letterhead-brand">
-          ${b.logoDataUrl ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : ""}
+          ${safeLogo}
           <div>
             <h2 style="color:var(--navy);font-size:1.22rem">${escapeHtml(b.name || DEFAULT_BRANDING.name)} — ${escapeHtml(docTitle)}</h2>
             <p style="font-size:0.8rem;color:var(--muted)">${escapeHtml(docSub)}</p>
@@ -230,8 +239,8 @@
         </div>
         <div style="text-align:left">
           <div class="num" style="font-size:1.02rem;font-weight:700;color:var(--indigo)">${ltrHtml(docCode)}</div>
-          <div class="num" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
-          ${hijri ? `<div style="font-size:0.76rem;color:var(--indigo)">${escapeHtml(hijri)}</div>` : ""}
+          <div class="num nowrap" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
+          ${hijri ? `<div class="nowrap" style="font-size:0.76rem;color:var(--indigo)">${escapeHtml(hijri)}</div>` : ""}
         </div>
       </div>
       ${b.iban ? `<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--indigo-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
@@ -239,8 +248,15 @@
 
   function renderLogoPreview(url) {
     const prev = document.getElementById("brLogoPreview");
-    if (url) prev.innerHTML = `<img src="${url}" alt="معاينة الشعار" />`;
-    else prev.textContent = "لا يوجد شعار";
+    if (isSafeLogoDataUrl(url)) {
+      prev.textContent = "";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "معاينة الشعار";
+      prev.appendChild(img);
+    } else {
+      prev.textContent = "لا يوجد شعار";
+    }
   }
 
   function projectSpent(projectId) {
@@ -264,12 +280,12 @@
     } else if (progress <= 0) {
       projectedFinal = Math.max(budget, spent);
       isBleeding = spent > budget * 0.25;
-    } else if (progress < 15) {
-      projectedFinal = Math.max(spent, budget + Math.max(0, spent - budget * (progress / 100)));
-      isBleeding = spent > budget || gap >= 20;
     } else {
-      projectedFinal = spent / (progress / 100);
-      isBleeding = gap >= 10 || spent > budget;
+      const budgetBase = budget + Math.max(0, spent - budget * (progress / 100));
+      const cpiBase = spent / (progress / 100);
+      const w = Math.min(1, Math.max(0, (progress - 5) / 20));
+      projectedFinal = Math.max(spent, (1 - w) * budgetBase + w * cpiBase);
+      isBleeding = progress < 15 ? (spent > budget || gap >= 20) : (gap >= 10 || spent > budget);
     }
 
     const projectedOverrun = Math.max(0, projectedFinal - budget);
@@ -597,7 +613,7 @@
         ${renderLetterheadHtml("شهادة مستخلص أعمال تراكمي", `${c.type} • ${modeLabel}`, c.id, c.date)}
         <div class="print-grid">
           <div class="print-row"><strong>المشروع:</strong><span>${escapeHtml(p.name)}</span></div>
-          <div class="print-row"><strong>الجهة / العميل:</strong><span>${escapeHtml(p.client)}</span></div>
+          <div class="print-row"><strong>${c.type === "مستخلص مقاول باطن" ? "مقاول الباطن:" : "الجهة / العميل:"}</strong><span>${escapeHtml(c.type === "مستخلص مقاول باطن" ? (c.subcontractor || "مقاول باطن") : p.client)}</span></div>
           <div class="print-row" style="grid-column:1/-1"><strong>البيان:</strong><span>${escapeHtml(c.desc)}</span></div>
           <div class="print-row"><strong>فك محجوز الضمان:</strong><span class="num">${ltrHtml(c.retentionReleaseDate || "—")} (${escapeHtml(formatHijri(c.retentionReleaseDate))})</span></div>
           <div class="print-row"><strong>حالة المحجوز:</strong><span>${c.retentionReleased ? "تم فك المحجوز" : "محتجز"}</span></div>
@@ -817,10 +833,20 @@
 
   document.getElementById("certForm").addEventListener("submit", (e) => {
     e.preventDefault();
+    const certType = document.getElementById("certType").value;
+    const subcontractor = certType === "مستخلص مقاول باطن"
+      ? document.getElementById("certSubcontractor").value.trim()
+      : "";
+    if (certType === "مستخلص مقاول باطن" && !subcontractor) {
+      showToast("يرجى إدخال اسم مقاول الباطن");
+      document.getElementById("certSubcontractor").focus();
+      return;
+    }
     const cert = {
       id: nextId("PC", state.certs, 903),
       projectId: document.getElementById("certProject").value,
-      type: document.getElementById("certType").value,
+      type: certType,
+      subcontractor,
       desc: document.getElementById("certDesc").value.trim(),
       date: document.getElementById("certDate").value,
       previousWork: Math.max(0, Number(document.getElementById("certPrevWork").value || 0)),
@@ -841,16 +867,17 @@
         id: nextId("EX", state.expenses, 809),
         projectId: cert.projectId,
         category: "مقاولو باطن",
-        desc: `مستخلص ${cert.id} — ${cert.desc}`,
+        desc: `مستخلص ${cert.id} — ${subcontractor} — ${cert.desc}`,
         date: cert.date,
-        amount: Math.round(calc.net),
+        amount: Math.round(calc.work),
         certId: cert.id
       };
       state.expenses.unshift(ex);
-      linkedMsg = ` ورُحّل تلقائياً كمصروف (${ex.id})`;
+      linkedMsg = ` ورُحّل إجمالي الأعمال قبل الضريبة المستردة كمصروف (${ex.id})`;
     }
 
     document.getElementById("certDesc").value = "";
+    document.getElementById("certSubcontractor").value = "";
     saveState(); renderAll(); autoFillPrevWork();
     showToast(`تم حفظ المستخلص التراكمي ${cert.id}${linkedMsg}`);
   });
@@ -920,8 +947,20 @@
     if (e.key === "Escape") { ["brandingModal", "projModal", "expModal", "printModal"].forEach(closeModal); closeMobileSidebar(); }
   });
 
+  function syncCertTypeFields() {
+    const typeEl = document.getElementById("certType");
+    const wrap = document.getElementById("certSubcontractorWrap");
+    const input = document.getElementById("certSubcontractor");
+    if (!typeEl || !wrap || !input) return;
+    const isSub = typeEl.value === "مستخلص مقاول باطن";
+    wrap.style.display = isSub ? "grid" : "none";
+    input.required = isSub;
+  }
+
+  document.getElementById("certType").addEventListener("change", syncCertTypeFields);
   document.getElementById("certDate").value = todayPlus(0);
   document.getElementById("certRetReleaseDate").value = todayPlus(180);
+  syncCertTypeFields();
   renderAll();
   autoFillPrevWork();
 })();

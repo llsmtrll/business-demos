@@ -339,7 +339,7 @@
     const completed = state.orders.filter((o) => o.status === "مكتمل").length;
     const completedRevenue = state.orders.filter((o) => o.status === "مكتمل").reduce((s, o) => s + Number(o.amount || 0), 0);
     const pendingCash = state.orders
-      .filter((o) => (o.status === "مكتمل" || o.status === "قيد التنفيذ") && o.payment !== "مدفوع")
+      .filter((o) => o.status === "مكتمل" && o.payment === "بانتظار السداد")
       .reduce((s, o) => s + Number(o.amount || 0), 0);
     const rate = total ? Math.round((completed / total) * 100) : 0;
 
@@ -486,32 +486,32 @@
     document.getElementById("ordersTableBody").innerHTML = list.length
       ? list.map((o) => `
         <tr>
-          <td class="num cell-title">${ltrHtml(o.id)}</td>
-          <td>
+          <td data-label="رقم الأمر" class="num cell-title">${ltrHtml(o.id)}</td>
+          <td data-label="العميل والموقع">
             <div class="cell-title">${escapeHtml(o.client)}</div>
             <div class="cell-sub">${escapeHtml(o.location)}</div>
           </td>
-          <td style="max-width:230px">
+          <td data-label="الخدمة" style="max-width:230px">
             <div class="cell-title">${escapeHtml(o.category)}</div>
             <div class="cell-sub">${escapeHtml(o.notes)}</div>
           </td>
-          <td>${escapeHtml(techName(o.techId))}</td>
-          <td class="num">
+          <td data-label="الفني المكلف">${escapeHtml(techName(o.techId))}</td>
+          <td data-label="الموعد" class="num">
             <div>${ltrHtml(o.date)}</div>
             ${isOverdue(o) ? `<span class="badge b-urgent" style="margin-top:4px">متأخر</span>` : ""}
           </td>
-          <td>${priorityBadge(o.priority)}</td>
-          <td>
+          <td data-label="الأولوية">${priorityBadge(o.priority)}</td>
+          <td data-label="الحالة">
             <select class="select" style="padding:4px 8px;font-size:0.8rem" data-quick-status="${escapeHtml(o.id)}">
               ${["جديد", "قيد التنفيذ", "مؤجل", "مكتمل"].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
             </select>
           </td>
-          <td>
+          <td data-label="المبلغ / السداد">
             <div class="num cell-title">${fmtSARHtml(o.amount)}</div>
             <div class="cell-sub">${escapeHtml(o.payment)}</div>
           </td>
-          <td>
-            <div style="display:flex;gap:5px;flex-wrap:nowrap">
+          <td data-label="إجراءات">
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
               <button class="btn btn-secondary btn-sm" data-print="${escapeHtml(o.id)}" title="طباعة / واتساب">تقرير</button>
               <button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(o.id)}" title="تعديل">تعديل</button>
               <button class="btn btn-danger btn-sm" data-delete="${escapeHtml(o.id)}" title="حذف">&times;</button>
@@ -685,7 +685,15 @@
   function spawnOrderFromContract(contractId) {
     const c = state.contracts.find((x) => x.id === contractId);
     if (!c) return;
-    const defaultTech = (state.technicians.find((t) => t.id === "t4") || state.technicians[0] || { id: "" }).id;
+    let defaultTech = "";
+    if (state.technicians.length > 0) {
+      const counts = {};
+      state.technicians.forEach((t) => { counts[t.id] = 0; });
+      state.orders.forEach((o) => {
+        if (o.status !== "مكتمل" && counts[o.techId] !== undefined) counts[o.techId]++;
+      });
+      defaultTech = [...state.technicians].sort((a, b) => (counts[a.id] || 0) - (counts[b.id] || 0))[0].id;
+    }
     const interval = Number(c.intervalDays || 90);
     const wo = {
       id: nextSequentialId("WO", state.orders, 1047),
@@ -698,7 +706,7 @@
       priority: daysUntil(c.nextVisit) <= 0 ? "عاجل" : "عادي",
       status: "جديد",
       amount: 0,
-      payment: "بانتظار السداد",
+      payment: "مغطى بالعقد",
       notes: `زيارة صيانة دورية ضمن العقد ${c.id} — ${c.scope}`
     };
     state.orders.unshift(wo);

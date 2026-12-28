@@ -75,6 +75,7 @@
         {
           id: "INV-401",
           client: "مؤسسة البنيان الحديث للمقاولات",
+          contactName: "خالد السبيعي",
           phone: "05X-XXX-0401",
           project: "توريد وتركيب واجهات المرحلة الأولى",
           total: 68000,
@@ -91,6 +92,7 @@
         {
           id: "INV-407",
           client: "مؤسسة البنيان الحديث للمقاولات",
+          contactName: "خالد السبيعي",
           phone: "05X-XXX-0401",
           project: "أعمال تمديدات إضافية — الملحق الشمالي",
           total: 22000,
@@ -107,6 +109,7 @@
         {
           id: "INV-402",
           client: "شركة السدير للتطوير العقاري",
+          contactName: "طارق العلي",
           phone: "05X-XXX-0402",
           project: "مستخلص أعمال كهرباء وتكييف مبنى المكاتب",
           total: 52000,
@@ -123,6 +126,7 @@
         {
           id: "INV-403",
           client: "مصنع النخبة للخرسانة",
+          contactName: "ماجد الحربي",
           phone: "05X-XXX-0403",
           project: "صيانة خطوط الإنتاج وتوريد قطع غيار",
           total: 29500,
@@ -286,38 +290,47 @@
     }
   }
 
+  function isSafeLogoDataUrl(url) {
+    return typeof url === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(url);
+  }
+
   function applyBrandingUI() {
     const b = state.branding || DEFAULT_BRANDING;
     const isCustom = b.name && b.name.trim() && b.name.trim() !== DEFAULT_BRANDING.name;
     document.getElementById("brandTitleText").textContent = isCustom ? b.name.trim() : "الذمم والسيولة";
     document.getElementById("brandSubText").textContent = isCustom ? "نظام الذمم والتحصيل المخصّص" : "مراقبة التحصيل والتدفق النقدي";
-    document.getElementById("topbarBrandSub").textContent = isCustom
-      ? `مخصّص لـ ${b.name.trim()}${b.cr ? " • س.ت: " + b.cr : ""}`
+    document.getElementById("topbarBrandSub").innerHTML = isCustom
+      ? `مخصّص لـ ${escapeHtml(b.name.trim())}${b.cr ? ` • <span class="nowrap">س.ت: ${ltrHtml(b.cr)}</span>` : ""}`
       : "مثال تطبيقي لحماية السيولة والتحصيل — يُخصّص باسم وهيكلة منشأتك";
 
     const logoBox = document.getElementById("brandLogoBox");
-    if (b.logoDataUrl) {
-      logoBox.innerHTML = `<img src="${b.logoDataUrl}" alt="شعار المنشأة" />`;
+    if (isSafeLogoDataUrl(b.logoDataUrl)) {
+      logoBox.textContent = "";
+      const img = document.createElement("img");
+      img.src = b.logoDataUrl;
+      img.alt = "شعار المنشأة";
+      logoBox.appendChild(img);
     } else {
       logoBox.innerHTML = DEFAULT_LOGO_SVG;
     }
 
     const today = todayPlus(0);
     const hijri = formatHijri(today);
-    document.getElementById("topbarDateBadge").innerHTML = `${ltrHtml(today)}${hijri ? ` <span>•</span> <span>${escapeHtml(hijri)}</span>` : ""}`;
+    document.getElementById("topbarDateBadge").innerHTML = `<span class="nowrap">${ltrHtml(today)}</span>${hijri ? ` <span>•</span> <span class="nowrap">${escapeHtml(hijri)}</span>` : ""}`;
   }
 
   function renderLetterheadHtml(docTitle, docSub, docCode, docDate) {
     const b = state.branding || DEFAULT_BRANDING;
     const hijri = formatHijri(docDate);
     const metaParts = [];
-    if (b.cr) metaParts.push(`<span>س.ت: ${ltrHtml(b.cr)}</span>`);
-    if (b.vat) metaParts.push(`<span>ضريبي: ${ltrHtml(b.vat)}</span>`);
-    if (b.phone) metaParts.push(`<span>جوال: ${ltrHtml(b.phone)}</span>`);
+    if (b.cr) metaParts.push(`<span class="nowrap">س.ت: ${ltrHtml(b.cr)}</span>`);
+    if (b.vat) metaParts.push(`<span class="nowrap">ضريبي: ${ltrHtml(b.vat)}</span>`);
+    if (b.phone) metaParts.push(`<span class="nowrap">جوال: ${ltrHtml(b.phone)}</span>`);
+    const safeLogo = isSafeLogoDataUrl(b.logoDataUrl) ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : "";
     return `
       <div class="print-head">
         <div class="letterhead-brand">
-          ${b.logoDataUrl ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : ""}
+          ${safeLogo}
           <div>
             <h2 style="color:var(--navy);font-size:1.22rem">${escapeHtml(b.name || DEFAULT_BRANDING.name)} — ${escapeHtml(docTitle)}</h2>
             <p style="font-size:0.8rem;color:var(--muted)">${escapeHtml(docSub)}</p>
@@ -326,8 +339,8 @@
         </div>
         <div style="text-align:left">
           <div class="num" style="font-size:1.02rem;font-weight:700;color:var(--emerald-dark)">${ltrHtml(docCode)}</div>
-          <div class="num" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
-          ${hijri ? `<div style="font-size:0.76rem;color:var(--emerald-dark)">${escapeHtml(hijri)}</div>` : ""}
+          <div class="num nowrap" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
+          ${hijri ? `<div class="nowrap" style="font-size:0.76rem;color:var(--emerald-dark)">${escapeHtml(hijri)}</div>` : ""}
         </div>
       </div>
       ${b.iban ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--emerald-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
@@ -335,8 +348,15 @@
 
   function renderLogoPreview(url) {
     const prev = document.getElementById("brLogoPreview");
-    if (url) prev.innerHTML = `<img src="${url}" alt="معاينة الشعار" />`;
-    else prev.textContent = "لا يوجد شعار";
+    if (isSafeLogoDataUrl(url)) {
+      prev.textContent = "";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "معاينة الشعار";
+      prev.appendChild(img);
+    } else {
+      prev.textContent = "لا يوجد شعار";
+    }
   }
 
   const remaining = (r) => Math.max(0, Number(r.total || 0) - Number(r.paid || 0));
@@ -651,7 +671,10 @@
     if (tone === "formal") {
       return `السلام عليكم ورحمة الله، السادة/ ${r.client}،\nنأمل منكم مراجعة المطالبة المستحقة رقم (${r.id}) الخاصة بـ (${r.project}).\nالمبلغ المتبقي للسداد: ${rem} (تاريخ الاستحقاق: ${r.dueDate}${age > 0 ? ` — متأخرة ${arCount(age, "يوم واحد", "يومين", "أيام", "يوماً")}` : ""}).\nنرجو إفادتنا بموعد التحويل البنكي لإقفال الرصيد وتحديث كشف الحساب.${ibanLine}${sig}`;
     }
-    return `السلام عليكم أستاذ/ ${r.client}،\nنودّ تذكيركم بلطف بالمطالبة رقم (${r.id}) الخاصة بـ (${r.project}) بمبلغ متبقٍ قدره ${rem}.\nشاكرين لكم حسن تعاونكم وتأكيد موعد السداد عند التيسّر.${ibanLine}${sig}`;
+    const greeting = r.contactName && r.contactName.trim()
+      ? `السلام عليكم أستاذ/ ${r.contactName.trim()} (${r.client})،`
+      : `السلام عليكم السادة/ ${r.client}،`;
+    return `${greeting}\nنودّ تذكيركم بلطف بالمطالبة رقم (${r.id}) الخاصة بـ (${r.project}) بمبلغ متبقٍ قدره ${rem}.\nشاكرين لكم حسن تعاونكم وتأكيد موعد السداد عند التيسّر.${ibanLine}${sig}`;
   }
 
   function openStatementModal(id) {
@@ -784,6 +807,7 @@
     document.getElementById("recModalTitle").textContent = r ? `تعديل المطالبة ${r.id}` : "إضافة مطالبة جديدة";
     document.getElementById("rcId").value = r ? r.id : "";
     document.getElementById("rcClient").value = r ? r.client : "";
+    document.getElementById("rcContactName").value = r ? (r.contactName || "") : "";
     document.getElementById("rcPhone").value = r ? r.phone : "";
     document.getElementById("rcProject").value = r ? r.project : "";
     document.getElementById("rcTotal").value = r ? r.total : "";
@@ -933,30 +957,43 @@
     document.getElementById(id).addEventListener("change", renderRegister);
   });
 
+  function syncPaidFromPayments(r) {
+    const sum = (Array.isArray(r.payments) ? r.payments : []).reduce((s, p) => s + Number(p.amount || 0), 0);
+    r.paid = Math.min(Number(r.total || 0), Math.max(0, sum));
+  }
+
   document.getElementById("recForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const existingId = document.getElementById("rcId").value;
     const existing = existingId ? state.receivables.find((x) => x.id === existingId) : null;
     const total = Math.max(0, Number(document.getElementById("rcTotal").value || 0));
-    const paid = Math.min(total, Math.max(0, Number(document.getElementById("rcPaid").value || 0)));
+    const inputPaid = Math.min(total, Math.max(0, Number(document.getElementById("rcPaid").value || 0)));
     let payments = existing ? [...(existing.payments || [])] : [];
-    if (!existing && paid > 0) {
-      payments = [{ date: todayPlus(0), amount: paid, method: "تحويل بنكي", ref: "دفعة عند الإنشاء" }];
+    if (!existing && inputPaid > 0) {
+      payments = [{ date: todayPlus(0), amount: inputPaid, method: "تحويل بنكي", ref: "دفعة عند الإنشاء" }];
+    } else if (existing) {
+      const currentSum = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const diff = inputPaid - currentSum;
+      if (Math.abs(diff) >= 1) {
+        payments.push({ date: todayPlus(0), amount: diff, method: "تسوية يدوية", ref: "تعديل رصيد المحصّل" });
+      }
     }
     const payload = {
       id: existingId || nextSequentialId("INV", state.receivables, 407),
       client: document.getElementById("rcClient").value.trim(),
+      contactName: document.getElementById("rcContactName").value.trim(),
       phone: document.getElementById("rcPhone").value.trim(),
       project: document.getElementById("rcProject").value.trim(),
       total,
-      paid,
+      paid: inputPaid,
       dueDate: document.getElementById("rcDueDate").value,
       promiseDate: document.getElementById("rcPromiseDate").value,
       expectedIn30: document.getElementById("rcExpectedIn30").value === "yes",
-      stage: paid >= total ? "محصّل" : document.getElementById("rcStage").value,
+      stage: inputPaid >= total ? "محصّل" : document.getElementById("rcStage").value,
       notes: document.getElementById("rcNotes").value.trim(),
       payments
     };
+    syncPaidFromPayments(payload);
     if (existingId) {
       const idx = state.receivables.findIndex((x) => x.id === existingId);
       if (idx >= 0) state.receivables[idx] = payload;
@@ -983,7 +1020,8 @@
 
     if (!Array.isArray(r.payments)) r.payments = [];
     r.payments.push({ date: todayPlus(0), amount: appliedAmt, method, ref: note || "دفعة محصّلة" });
-    r.paid = Math.min(Number(r.total || 0), Number(r.paid || 0) + appliedAmt);
+    syncPaidFromPayments(r);
+    state.startingCash = Math.max(0, Number(state.startingCash || 0) + appliedAmt);
     if (remaining(r) <= 0) {
       r.stage = "محصّل";
       r.expectedIn30 = false;
@@ -994,7 +1032,7 @@
     saveState();
     closeModal("payModal");
     renderAll();
-    showToast(remaining(r) <= 0 ? `تم إقفال المطالبة ${id} بالكامل (${fmtSAR(appliedAmt)})` : `تم تسجيل دفعة ${fmtSAR(appliedAmt)} (${method}) للمطالبة ${id}`);
+    showToast(remaining(r) <= 0 ? `تم إقفال المطالبة ${id} وإضافة ${fmtSAR(appliedAmt)} للرصيد البنكي` : `تم تسجيل دفعة ${fmtSAR(appliedAmt)} وتحديث الرصيد البنكي`);
   });
 
   document.getElementById("obForm").addEventListener("submit", (e) => {
@@ -1059,10 +1097,21 @@
     if (toggleObBtn) {
       const o = state.obligations.find((x) => x.id === toggleObBtn.dataset.toggleObPaid);
       if (o) {
-        o.paid = !o.paid;
+        if (!o.paid) {
+          const prevCash = Math.max(0, Number(state.startingCash || 0));
+          const delta = Math.min(prevCash, Number(o.amount || 0));
+          o.cashDelta = delta;
+          o.paid = true;
+          state.startingCash = Math.max(0, prevCash - delta);
+          showToast(`تم سداد الالتزام ${o.id} وخصم ${fmtSAR(delta)} من الرصيد البنكي`);
+        } else {
+          o.paid = false;
+          state.startingCash = Math.max(0, Number(state.startingCash || 0) + Number(o.cashDelta || 0));
+          o.cashDelta = 0;
+          showToast(`تمت إعادة الالتزام ${o.id} إلى مستحق واسترجاع الرصيد`);
+        }
         saveState();
         renderAll();
-        showToast(o.paid ? `تم تعليم الالتزام ${o.id} كمدفوع` : `تمت إعادة الالتزام ${o.id} إلى مستحق`);
       }
       return;
     }

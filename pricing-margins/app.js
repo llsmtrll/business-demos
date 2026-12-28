@@ -342,13 +342,13 @@
           : "";
       return `
         <tr>
-          <td class="num cell-title">${ltrHtml(q.id)}</td>
-          <td><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
-          <td class="num">${ltrHtml(q.date)}</td>
-          <td class="num">${fmtSARHtml(t.grand)}</td>
-          <td class="num">${fmtSARHtml(t.profit)}</td>
-          <td class="num"><strong>${ltrHtml(t.marginPct + "%")}</strong>${marginBadge}</td>
-          <td>${statusBadge(q.status)}</td>
+          <td data-label="الرقم" class="num cell-title">${ltrHtml(q.id)}</td>
+          <td data-label="العميل"><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
+          <td data-label="التاريخ" class="num">${ltrHtml(q.date)}</td>
+          <td data-label="الإجمالي" class="num">${fmtSARHtml(t.grand)}</td>
+          <td data-label="صافي الربح" class="num">${fmtSARHtml(t.profit)}</td>
+          <td data-label="الهامش" class="num"><strong>${ltrHtml(t.marginPct + "%")}</strong>${marginBadge}</td>
+          <td data-label="الحالة">${statusBadge(q.status)}</td>
         </tr>`;
     }).join("");
   }
@@ -463,18 +463,18 @@
             : "";
         return `
           <tr>
-            <td class="num cell-title">${ltrHtml(q.id)}</td>
-            <td><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
-            <td class="num">${ltrHtml(q.date)}</td>
-            <td class="num cell-title">${fmtSARHtml(t.grand)}</td>
-            <td><div class="num">${fmtSARHtml(t.profit)}</div><div class="cell-sub">هامش ${ltrHtml(t.marginPct + "%")}${marginBadge}</div></td>
-            <td>
+            <td data-label="الرقم" class="num cell-title">${ltrHtml(q.id)}</td>
+            <td data-label="العميل والمشروع"><div class="cell-title">${escapeHtml(q.client)}</div><div class="cell-sub">${escapeHtml(q.title)}</div></td>
+            <td data-label="التاريخ" class="num">${ltrHtml(q.date)}</td>
+            <td data-label="الإجمالي" class="num cell-title">${fmtSARHtml(t.grand)}</td>
+            <td data-label="الربح / الهامش"><div class="num">${fmtSARHtml(t.profit)}</div><div class="cell-sub">هامش ${ltrHtml(t.marginPct + "%")}${marginBadge}</div></td>
+            <td data-label="الحالة">
               <select class="select" style="padding:4px 8px;font-size:0.8rem;width:auto" data-quick-qstatus="${escapeHtml(q.id)}">
                 ${["مسودة", "مرسل", "مقبول", "مرفوض"].map((s) => `<option value="${s}" ${q.status === s ? "selected" : ""}>${s}</option>`).join("")}
               </select>
             </td>
-            <td>
-              <div style="display:flex;gap:5px;flex-wrap:nowrap">
+            <td data-label="إجراءات">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
                 <button class="btn btn-secondary btn-sm" data-preview-q="${escapeHtml(q.id)}">طباعة</button>
                 <button class="btn btn-secondary btn-sm" data-wa-followup="${escapeHtml(q.id)}">واتساب</button>
                 <button class="btn btn-secondary btn-sm" data-edit-q="${escapeHtml(q.id)}">تعديل</button>
@@ -492,12 +492,12 @@
       const pct = c.price > 0 ? Math.round((profit / c.price) * 100) : 0;
       return `
         <tr>
-          <td class="cell-title">${escapeHtml(c.name)}</td>
-          <td class="num">${fmtSARHtml(c.cost)}</td>
-          <td class="num">${fmtSARHtml(c.price)}</td>
-          <td class="num">${fmtSARHtml(profit)}</td>
-          <td class="num"><strong>${ltrHtml(pct + "%")}</strong></td>
-          <td><button class="btn btn-danger btn-sm" data-del-cat="${escapeHtml(c.id)}">حذف</button></td>
+          <td data-label="الخدمة / المنتج" class="cell-title">${escapeHtml(c.name)}</td>
+          <td data-label="التكلفة الداخلية" class="num">${fmtSARHtml(c.cost)}</td>
+          <td data-label="سعر البيع" class="num">${fmtSARHtml(c.price)}</td>
+          <td data-label="الربح للوحدة" class="num">${fmtSARHtml(profit)}</td>
+          <td data-label="الهامش" class="num"><strong>${ltrHtml(pct + "%")}</strong></td>
+          <td data-label="حذف"><button class="btn btn-danger btn-sm" data-del-cat="${escapeHtml(c.id)}">حذف</button></td>
         </tr>`;
     }).join("");
   }

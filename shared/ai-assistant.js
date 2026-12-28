@@ -3,17 +3,14 @@
 
   const DEFAULT_WEB3FORMS_KEY = "adbb0009-1ddd-4cac-a6a7-47255236b169";
   const CHAT_ENDPOINT = "/api/chat";
-  const MAX_HISTORY = 10;
+  const MAX_HISTORY = 12;
 
   let isOpen = false;
   let isBusy = false;
   let history = [];
-  let visitStep = 0; // 0=chat, 1=city, 2=challenge, 3=contact
-  let visitData = { city: "", challenge: "", contact: "", name: "" };
-  let detectedContact = "";
+  let sentContacts = new Set();
   let contactCfg = null;
   let launchedAt = Date.now();
-  let lastLeadSentAt = 0;
 
   const STYLES = `
     .ai-fab {
@@ -49,11 +46,12 @@
       position: fixed;
       left: 20px;
       bottom: 80px;
+      top: auto;
       z-index: 960;
       width: 390px;
       max-width: calc(100vw - 20px);
-      height: 570px;
-      max-height: calc(100dvh - 102px);
+      height: min(540px, calc(100dvh - 96px));
+      max-height: min(540px, calc(100dvh - 96px));
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 20px;
@@ -68,25 +66,48 @@
     .ai-head {
       background: linear-gradient(135deg, #0f2942 0%, #134e4a 100%);
       color: #fff;
-      padding: 13px 15px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
-    .ai-head-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .ai-head-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .ai-head-titles { min-width: 0; flex: 1; overflow: hidden; }
     .ai-avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
       background: rgba(255,255,255,0.14);
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
-    .ai-head-title { font-size: 0.94rem; font-weight: 700; line-height: 1.25; }
-    .ai-head-sub { font-size: 0.72rem; color: rgba(255,255,255,0.82); display: flex; align-items: center; gap: 5px; }
+    .ai-head-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ai-head-sub {
+      font-size: 0.71rem;
+      color: rgba(255,255,255,0.84);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .ai-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .ai-visit-topbtn {
       background: rgba(20, 184, 166, 0.25);
@@ -99,6 +120,7 @@
       font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .ai-visit-topbtn:hover { background: rgba(20, 184, 166, 0.4); }
     .ai-close {
@@ -111,6 +133,7 @@
       font-size: 1.2rem;
       line-height: 1;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .ai-close:hover { background: rgba(255,255,255,0.22); }
     .ai-body {
@@ -146,10 +169,21 @@
       border-bottom-left-radius: 4px;
     }
     .ai-msg.ok-card {
+      align-self: stretch;
+      max-width: 100%;
       background: #ecfdf5;
       border: 1px solid #6ee7b7;
       color: #065f46;
       font-weight: 600;
+      font-size: 0.83rem;
+    }
+    .ai-msg.warn-card {
+      align-self: stretch;
+      max-width: 100%;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 0.82rem;
     }
     .ai-msg.typing {
       color: #475569;
@@ -244,11 +278,13 @@
       text-align: center;
       padding: 0 10px 7px;
       background: #fff;
+      flex-shrink: 0;
     }
     @media (max-width: 520px) {
       .ai-fab { left: 12px; bottom: 12px; padding: 10px 14px; font-size: 0.82rem; }
-      .ai-drawer { left: 10px; right: 10px; bottom: 66px; width: auto; max-width: none; height: 74dvh; max-height: calc(100dvh - 82px); border-radius: 18px; }
+      .ai-drawer { left: 10px; right: 10px; bottom: 66px; width: auto; max-width: none; height: calc(100dvh - 86px); max-height: 540px; border-radius: 18px; }
       .ai-head-title { font-size: 0.88rem; }
+      .ai-visit-topbtn { padding: 4px 9px; font-size: 0.7rem; }
     }
   `;
 
@@ -310,16 +346,6 @@
     return "";
   }
 
-  function stripExtractedContact(text, contact) {
-    const raw = normalizeDigits(text);
-    const cleaned = raw
-      .replace(contact, "")
-      .replace(/(?:رقمي|جوالي|واتساب|تواصل|الاسم|اسمي|أخوكم|اخوكم|م\.|أ\.|\/|:|-|،|,)/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    return cleaned.slice(0, 80);
-  }
-
   let bodyEl, inputEl, sendBtn, drawerEl;
 
   function scrollToBottom() {
@@ -360,192 +386,104 @@
     if (bodyEl.children.length > 0) return;
     addMessage(
       "bot",
-      "حياكم الله! أنا المساعد الذكي لمنظومة الحلول الرقمية المخصّصة.\n\nاكتب سؤالك عن أي نظام أو تحدٍ في منشأتك — أو اختر من الخيارات السريعة لتنسيق زيارة سريعة لمنشأتكم:"
+      "حياكم الله! أنا المساعد الذكي لمنظومة الحلول الرقمية المخصّصة.\n\nاسألني أي سؤال بحرية — أو اكتب رقمك/بريدك مع مدينتك وسأرسل طلب الزيارة فوراً للفريق:"
     );
     showDefaultChips();
   }
 
   function showDefaultChips() {
     addChips([
+      { label: "من أنتم وماذا تقدمون؟", onClick: function () { sendAiMessage("من أنتم وماذا تقدمون؟"); } },
       { label: "أبي أعرف أنسب نظام لمنشأتي", onClick: function () { sendAiMessage("أبي أعرف أنسب نظام لمنشأتي"); } },
       { label: "هل تركّبون مثل هذا المساعد لموقعي أو واتساب؟", onClick: function () { sendAiMessage("هل تركّبون مثل هذا المساعد الذكي لموقعي أو واتساب منشأتي؟"); } },
-      { label: "كم التكلفة ومدة التسليم؟", onClick: function () { sendAiMessage("كم التكلفة التقريبية ومدة التسليم؟"); } },
-      { label: "📅 أرغب بتنسيق زيارة لمنشأتي", primary: true, onClick: startVisitFlow }
+      { label: "📅 أرغب بتنسيق زيارة لمنشأتي", primary: true, onClick: function () { sendAiMessage("أرغب بتنسيق زيارة لمنشأتي"); } }
     ]);
   }
 
-  function startVisitFlow() {
-    clearQuickChips();
-    visitStep = 1;
-    visitData = { city: "", challenge: "", contact: "", name: "" };
-    addMessage("user", "أرغب بتنسيق زيارة لمنشأتي");
-    addMessage("bot", "يشرفنا ذلك! في أي مدينة أو محافظة تقع منشأتكم؟");
-    addChips([
-      { label: "الرياض", onClick: function () { handleVisitInput("الرياض"); } },
-      { label: "حريملاء / المحافظات القريبة", onClick: function () { handleVisitInput("حريملاء / المحافظات القريبة"); } },
-      { label: "الدمام / الشرقية", onClick: function () { handleVisitInput("الدمام / الشرقية"); } },
-      { label: "جدة / الغربية", onClick: function () { handleVisitInput("جدة / الغربية"); } }
-    ]);
-    inputEl.placeholder = "اكتب المدينة أو الحي...";
-    inputEl.focus();
-  }
+  async function autoSendLead(contact) {
+    if (!contact || sentContacts.has(contact)) return;
+    if (Date.now() - launchedAt < 500) return;
+    sentContacts.add(contact);
 
-  async function submitLeadToOwner(data) {
-    const transcriptSummary = history.slice(-6).map(function (m) {
-      return (m.role === "user" ? "الزائر: " : "المساعد: ") + m.content.slice(0, 180);
+    const transcriptSummary = history.slice(-10).map(function (m) {
+      return (m.role === "user" ? "العميل: " : "المساعد: ") + m.content.slice(0, 220);
     }).join("\n");
-
-    const name = data.name || "زائر عبر المساعد الذكي";
-    const city = data.city || "غير محدد";
-    const challenge = data.challenge || "استشارة عامة وتنسيق زيارة";
-    const contact = data.contact;
 
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
     const phoneVal = isEmail ? "التواصل عبر البريد" : contact;
     const emailVal = isEmail ? contact : "";
 
     const messageText = [
-      "طلب زيارة وتواصل وارد عبر المساعد الذكي في الموقع:",
-      "• الاسم: " + name,
-      "• المدينة / الموقع: " + city,
-      "• وسيلة التواصل المفضلة: " + contact,
-      "• التحدي / الحل المطلوب: " + challenge,
-      transcriptSummary ? "\nملخص المحادثة الأخيرة:\n" + transcriptSummary : ""
-    ].filter(Boolean).join("\n");
-
-    if (!contactCfg) {
-      try {
-        const cfgRes = await fetch("/api/contact-config", { headers: { "Accept": "application/json" } });
-        contactCfg = await cfgRes.json().catch(function () { return {}; });
-      } catch (_) {
-        contactCfg = {};
-      }
-    }
-
-    if (contactCfg && contactCfg.ok && contactCfg.provider === "server") {
-      const serverBody = {
-        name: name,
-        company: city,
-        phone: phoneVal,
-        email: emailVal,
-        challenge: messageText,
-        website: ""
-      };
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(serverBody)
-      });
-      const json = await res.json().catch(function () { return {}; });
-      return Boolean(res.ok && json.ok);
-    }
-
-    const w3Payload = {
-      access_key: DEFAULT_WEB3FORMS_KEY,
-      subject: "طلب زيارة من المساعد الذكي — " + city,
-      from_name: "المساعد الذكي ومنسّق الزيارات",
-      name: name,
-      botcheck: "",
-      message: messageText
-    };
-    if (emailVal) w3Payload.email = emailVal;
-
-    const res = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify(w3Payload)
-    });
-    const json = await res.json().catch(function () { return {}; });
-    return Boolean(res.ok && json.success);
-  }
-
-  async function finalizeLead(data) {
-    if (lastLeadSentAt && Date.now() - lastLeadSentAt < 20000) {
-      addMessage("bot", "تم استلام طلبكم قبل لحظات، وسنتواصل معكم قريباً بإذن الله.");
-      return;
-    }
-    if (Date.now() - launchedAt < 800) {
-      addMessage("bot", "يرجى الانتظار لحظة ثم إعادة المحاولة.");
-      return;
-    }
-
-    isBusy = true;
-    sendBtn.disabled = true;
-    const typing = addMessage("bot", "جارٍ إرسال طلب الزيارة...", "typing");
+      "إشعار فوري: عميل ترك وسيلة تواصله عبر المساعد الذكي في الموقع!",
+      "• وسيلة التواصل: " + contact,
+      "• وقت المحادثة: " + new Date().toLocaleString("ar-SA"),
+      "",
+      "نص المحادثة الأخيرة:",
+      transcriptSummary
+    ].join("\n");
 
     try {
-      const ok = await submitLeadToOwner(data);
-      typing.remove();
+      if (!contactCfg) {
+        const cfgRes = await fetch("/api/contact-config", { headers: { "Accept": "application/json" } });
+        contactCfg = await cfgRes.json().catch(function () { return {}; });
+      }
+
+      let ok = false;
+      if (contactCfg && contactCfg.ok && contactCfg.provider === "server") {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "عميل عبر المساعد الذكي",
+            company: "محادثة فورية",
+            phone: phoneVal,
+            email: emailVal,
+            challenge: messageText,
+            website: ""
+          })
+        });
+        const json = await res.json().catch(function () { return {}; });
+        ok = Boolean(res.ok && json.ok);
+      } else {
+        const w3Payload = {
+          access_key: DEFAULT_WEB3FORMS_KEY,
+          subject: "عميل جديد من المساعد الذكي: " + contact,
+          from_name: "المساعد الذكي ومنسّق الزيارات",
+          name: "عميل عبر المساعد الذكي",
+          botcheck: "",
+          message: messageText
+        };
+        if (emailVal) w3Payload.email = emailVal;
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(w3Payload)
+        });
+        const json = await res.json().catch(function () { return {}; });
+        ok = Boolean(res.ok && json.success);
+      }
+
       if (ok) {
-        lastLeadSentAt = Date.now();
-        visitStep = 0;
-        detectedContact = "";
-        inputEl.placeholder = "اكتب سؤالك هنا...";
-        const cityLabel = data.city ? " في " + data.city : "";
         addMessage(
           "bot",
-          "تشرّفنا بكم! يشرفنا زيارة منشأتكم" + cityLabel + " في أقرب وقت يناسبكم.\n\nتم إرسال بياناتكم بنجاح وسنتواصل معكم عبر (" + data.contact + ") لتأكيد الموعد المناسب.",
+          "✅ تم استلام وسيلة تواصلك (" + contact + ") وإرسال ملخص المحادثة للفريق تلقائياً — يشرفنا زيارة منشأتكم والتواصل معكم في أقرب وقت.",
           "ok-card"
         );
-        addChips([
-          { label: "أرغب بطرح سؤال آخر", onClick: function () { showDefaultChips(); } }
-        ]);
       } else {
+        sentContacts.delete(contact);
         addMessage(
           "bot",
-          "عذراً، تعذّر إرسال الطلب حالياً. يمكنك استخدام نموذج التواصل أسفل الصفحة مباشرة أو إعادة المحاولة بعد قليل."
+          "⚠️ تعذّر إرسال إشعار التواصل تلقائياً الآن. يمكنك إرسال رقمك عبر نموذج التواصل أسفل الصفحة مباشرة.",
+          "warn-card"
         );
       }
     } catch (_) {
-      typing.remove();
+      sentContacts.delete(contact);
       addMessage(
         "bot",
-        "عذراً، تعذّر الاتصال بخدمة الإرسال الآن. يمكنك إعادة المحاولة أو استخدام نموذج التواصل أسفل الصفحة."
+        "⚠️ تعذّر إرسال إشعار التواصل تلقائياً الآن. يمكنك إرسال رقمك عبر نموذج التواصل أسفل الصفحة مباشرة.",
+        "warn-card"
       );
-    } finally {
-      isBusy = false;
-      sendBtn.disabled = false;
-    }
-  }
-
-  function handleVisitInput(rawText) {
-    const text = String(rawText || "").trim();
-    if (!text) return;
-    clearQuickChips();
-    addMessage("user", text);
-
-    if (visitStep === 1) {
-      visitData.city = text.slice(0, 80);
-      visitStep = 2;
-      addMessage("bot", "ممتاز (" + visitData.city + "). ما أبرز تحدٍ أو نظام ترغب أن نعرضه لكم خلال الزيارة؟");
-      addChips([
-        { label: "المشاريع والمستخلصات", onClick: function () { handleVisitInput("المشاريع والمستخلصات"); } },
-        { label: "الذمم والسيولة النقدية", onClick: function () { handleVisitInput("الذمم والسيولة النقدية"); } },
-        { label: "رادار الالتزامات والتجديدات", onClick: function () { handleVisitInput("رادار الالتزامات والتجديدات"); } },
-        { label: "تركيب مساعد ذكي لمنشأتنا", onClick: function () { handleVisitInput("تركيب مساعد ذكي لمنشأتنا"); } },
-        { label: "عملية مخصصة أخرى", onClick: function () { handleVisitInput("عملية مخصصة أخرى"); } }
-      ]);
-      inputEl.placeholder = "اختر أو اكتب التحدي بإيجاز...";
-      return;
-    }
-
-    if (visitStep === 2) {
-      visitData.challenge = text.slice(0, 300);
-      visitStep = 3;
-      addMessage("bot", "خطوة أخيرة — تكرماً اكتب اسمك ووسيلة التواصل المفضلة (رقم الجوال/واتساب السعودي مثل 05XXXXXXXX أو بريدك الإلكتروني):");
-      inputEl.placeholder = "مثال: خالد — 05XXXXXXXX";
-      return;
-    }
-
-    if (visitStep === 3) {
-      const contact = extractContact(text);
-      if (!contact) {
-        addMessage("bot", "يرجى إدخال رقم جوال سعودي صحيح (مثال: 05XXXXXXXX) أو بريد إلكتروني صحيح لنتمكن من تنسيق الزيارة معكم.");
-        return;
-      }
-      visitData.contact = contact;
-      visitData.name = stripExtractedContact(text, contact) || "زائر من الموقع";
-      finalizeLead(visitData);
     }
   }
 
@@ -557,10 +495,7 @@
     history.push({ role: "user", content: text });
     if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
 
-    const maybeContact = extractContact(text);
-    if (maybeContact) {
-      detectedContact = maybeContact;
-    }
+    const foundContact = extractContact(text);
 
     isBusy = true;
     sendBtn.disabled = true;
@@ -584,37 +519,26 @@
       if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
       addMessage("bot", reply, "", badge);
 
-      const chips = [];
-      if (detectedContact) {
-        const contactSnap = detectedContact;
-        chips.push({
-          label: "✅ تأكيد إرسال بياناتي (" + contactSnap + ") لتنسيق الزيارة",
-          primary: true,
-          onClick: function () {
-            finalizeLead({
-              city: "مذكور في المحادثة",
-              challenge: "طلب تواصل وزيارة عبر المحادثة الذكية",
-              contact: contactSnap,
-              name: "زائر عبر المساعد الذكي"
-            });
-          }
-        });
+      if (foundContact) {
+        await autoSendLead(foundContact);
       } else {
-        chips.push({ label: "📅 نسّق زيارة لمنشأتي الآن", primary: true, onClick: startVisitFlow });
+        addChips([
+          { label: "📅 نسّق زيارة لمنشأتي", primary: true, onClick: function () { sendAiMessage("أرغب بتنسيق زيارة لمنشأتي"); } }
+        ]);
       }
-      addChips(chips);
     } catch (_) {
       typing.remove();
       addMessage(
         "bot",
-        "تعذّر الاتصال بالمساعد حالياً — لكن يمكنك تنسيق زيارة لمنشأتك مباشرة عبر الخطوات السريعة."
+        "تعذّر الاتصال بالمساعد لحظياً. يمكنك كتابة رقم جوالك أو بريدك هنا وسنرسله للفريق مباشرة، أو استخدام النموذج أسفل الصفحة."
       );
-      addChips([
-        { label: "📅 تنسيق زيارة الآن", primary: true, onClick: startVisitFlow }
-      ]);
+      if (foundContact) {
+        await autoSendLead(foundContact);
+      }
     } finally {
       isBusy = false;
       sendBtn.disabled = false;
+      if (inputEl) inputEl.focus();
     }
   }
 
@@ -623,8 +547,7 @@
     if (!val || isBusy) return;
     inputEl.value = "";
     inputEl.style.height = "auto";
-    if (visitStep > 0) handleVisitInput(val);
-    else sendAiMessage(val);
+    sendAiMessage(val);
   }
 
   function buildWidget() {
@@ -639,14 +562,14 @@
       else openAssistant("chat");
     });
 
-    drawerEl = el("aside", { class: "ai-drawer", id: "aiAssistantDrawer", role: "dialog", "aria-label": "المساعد الذكي ومنسّق الزيارات" });
+    drawerEl = el("aside", { class: "ai-drawer", id: "aiAssistantDrawer", role: "dialog", "aria-label": "المساعد الذكي" });
 
     const head = el("div", { class: "ai-head" });
     const info = el("div", { class: "ai-head-info" });
     const av = el("div", { class: "ai-avatar" });
     av.appendChild(createSvg(["M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2v2l-4-2H8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h2V6a4 4 0 0 1 2-4z"]));
-    const titles = el("div");
-    titles.appendChild(el("div", { class: "ai-head-title" }, "المساعد الذكي ومنسّق الزيارات"));
+    const titles = el("div", { class: "ai-head-titles" });
+    titles.appendChild(el("div", { class: "ai-head-title" }, "المساعد الذكي"));
     const sub = el("div", { class: "ai-head-sub" });
     sub.appendChild(el("span", { class: "ai-fab-dot", style: "width:7px;height:7px;" }));
     sub.appendChild(document.createTextNode("مدعوم بالذكاء الاصطناعي • متاح الآن"));
@@ -655,9 +578,9 @@
     info.appendChild(titles);
 
     const actions = el("div", { class: "ai-head-actions" });
-    const visitBtn = el("button", { type: "button", class: "ai-visit-topbtn" }, "📅 تنسيق زيارة");
+    const visitBtn = el("button", { type: "button", class: "ai-visit-topbtn" }, "📅 حجز زيارة");
     visitBtn.addEventListener("click", function () {
-      if (!isBusy) startVisitFlow();
+      if (!isBusy) sendAiMessage("أرغب بتنسيق زيارة لمنشأتي");
     });
     const closeBtn = el("button", { type: "button", class: "ai-close", "aria-label": "إغلاق" }, "×");
     closeBtn.addEventListener("click", closeAssistant);
@@ -715,8 +638,8 @@
     isOpen = true;
     drawerEl.classList.add("open");
     showWelcome();
-    if (mode === "visit" && visitStep === 0 && !isBusy) {
-      startVisitFlow();
+    if (mode === "visit" && !isBusy) {
+      sendAiMessage("أرغب بتنسيق زيارة لمنشأتي");
     } else {
       setTimeout(function () { if (inputEl) inputEl.focus(); }, 100);
     }

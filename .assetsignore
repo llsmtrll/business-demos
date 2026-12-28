@@ -6,3 +6,4 @@ package*.json
 *.md
 *.log
 node_modules
+design-preview-*

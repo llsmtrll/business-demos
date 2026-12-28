@@ -37,7 +37,7 @@ const AI_SYSTEM_PROMPT = `أنت «المساعد الذكي ومنسّق الز
 
 حقائق ثابتة:
 - تعمل الحلول بالتكامل بجانب الأنظمة المحاسبية المعتمدة مثل (قيود / دفترة / وافق) لسد فجوات التشغيل والمتابعة.
-- تُصمّم مخصّصة لكل منشأة (تعمل محلياً على جهاز المنشأة أو سحابياً) بملكية كاملة وبدون اشتراكات شهرية لكل مستخدم.
+- تُصمّم مخصّصة لكل منشأة: إما بتشغيل محلي على جهاز المنشأة (تكلفة تطوير وتسليم دون اشتراك شهري لكل مستخدم)، أو باستضافة سحابية على حساب المنشأة (بتكلفة استضافة مستقلة لمزوّد السحابة حسب الاستخدام، وأي دعم أو تطوير لاحق يُتفق عليه بوضوح).
 - تدعم تصدير ملفات Excel أصلية (.xlsx) باللغة العربية وطباعة تقارير PDF مع شعار وبيانات المنشأة.
 
 قواعد صارمة:
@@ -89,6 +89,18 @@ function buildSystemPrompt(sessionState) {
     return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية]:\n- العميل قدّم وسيلة تواصله الفعلية بالفعل والنظام يرسلها الآن تلقائياً للفريق.\n- رحّب به بحرارة وأكّد له: «تشرّفنا بكم! يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم، تم استلام بياناتكم وسنتواصل معكم قريباً لتأكيد الموعد.» ولا تطلب الرقم مجدداً.`;
   }
   return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية — قاعدة حديدية لا تُكسر]:\n- العميل لم يكتب رقم جواله ولا بريده الإلكتروني بعد!\n- ممنوع منعاً باتاً قول «سنتواصل معك» أو «تم تسجيل طلبك» أو «تم استلام» أو «شكراً على التواصل» أو إنهاء المحادثة قبل الحصول على الرقم أو البريد الفعلي.\n- إذا كتب العميل «واتساب» أو «جوال» أو «اتصال» أو «إيميل» بدون الرقم/العنوان نفسه، اطلب منه مباشرة وبأسلوب لطيف كتابة رقم الواتساب (مثال: 05XXXXXXXX) أو بريده الإلكتروني + اسمه الكريم.\n- اطرح سؤالاً واحداً فقط في كل رد.`;
+}
+
+function applyPromiseSafetyGuard(reply) {
+  const txt = String(reply || "");
+  const norm = normalizeArabicDigits(txt);
+  const hasPrice = /\d[\d,.\s]*(?:ريال|ر\.س|SAR|دولار|USD|ألف\s*ريال)/i.test(norm);
+  const hasGuaranteePct = /(?:توفير|خصم|تخفيض|زيادة\s*(?:أرباح|مبيعات)|نضمن|ضمان\s*نسبة)[^\n]{0,25}\d+\s*%/i.test(norm) || /خصم\s*\d+/i.test(norm);
+  if (hasPrice || hasGuaranteePct) {
+    console.warn(JSON.stringify({ event: "ai_promise_guard_triggered", hasPrice, hasGuaranteePct }));
+    return "تُحدَّد التكلفة ومدة التنفيذ بدقة بعد معاينة احتياج منشأتك الفعلي، ولا نقدم أسعاراً تقديرية أو خصومات أو نسب توفير مضمونة قبل الدراسة العملية. يسعدنا ترتيب مكالمة قصيرة أو زيارة ميدانية — في أي مدينة تقع منشأتكم؟";
+  }
+  return txt;
 }
 
 function applyContactSafetyGuard(reply, sessionState) {
@@ -259,7 +271,7 @@ async function handleAiChat(request, env) {
           });
           let reply = extractAiText(aiRes);
           if (reply && reply.length >= 8) {
-            reply = applyContactSafetyGuard(reply, sessionState);
+            reply = applyPromiseSafetyGuard(applyContactSafetyGuard(reply, sessionState));
             const showBookingCard = !sessionState.hasContact && (
               sessionState.intentBooking || /رقم|جوال|05|واتساب|بريد|إيميل|بطاقة/.test(reply)
             );
@@ -286,7 +298,7 @@ async function handleAiChat(request, env) {
       console.warn(JSON.stringify({ event: "ai_binding_missing" }));
     }
 
-    const fallbackReply = applyContactSafetyGuard(fallbackArabicReply(lastUser.content), sessionState);
+    const fallbackReply = applyPromiseSafetyGuard(applyContactSafetyGuard(fallbackArabicReply(lastUser.content), sessionState));
     return jsonResponse({
       ok: true,
       reply: fallbackReply,

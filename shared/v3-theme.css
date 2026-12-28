@@ -57,11 +57,24 @@ body {
   font-family: "IBM Plex Sans Arabic", "Dubai", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
   background: var(--bg);
   color: var(--text);
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
 .num, .ltr-val, .money-val {
   font-variant-numeric: tabular-nums;
+}
+
+.money-val {
+  display: inline-block;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+
+.sar-unit {
+  font-size: 0.72em;
+  font-weight: 500;
+  opacity: 0.72;
 }
 
 .main {
@@ -109,6 +122,18 @@ body {
   background: rgba(255, 255, 255, 0.12);
 }
 
+.side-link.side-cta {
+  background: #E8F1EE;
+  border-color: rgba(15, 76, 58, 0.28);
+  color: #0F4C3A;
+  font-weight: 700;
+}
+
+.side-link.side-cta:hover {
+  background: #D8E7E2;
+  color: #0B3A2C;
+}
+
 /* Topbar */
 .topbar {
   background: #FFFFFF;
@@ -135,7 +160,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
@@ -222,6 +247,7 @@ body {
 
 .kpi-value {
   color: #121820;
+  white-space: nowrap;
 }
 
 .kpi-icon {

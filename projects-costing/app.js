@@ -43,9 +43,12 @@
     if (!isoStr) return "";
     try {
       const d = new Date(isoStr + "T12:00:00");
-      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", {
         day: "numeric", month: "long", year: "numeric"
-      }).format(d);
+      })
+        .format(d)
+        .replace(/[٠-٩]/g, (ch) => String(ch.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, (ch) => String(ch.charCodeAt(0) - 1776));
     } catch (_) {
       return "";
     }
@@ -73,7 +76,7 @@
       branding: { ...DEFAULT_BRANDING },
       projects: [
         { id: "PRJ-701", name: "تشطيب وتكييف مبنى إداري — حي الملقا", client: "شركة الأفق للتطوير", phone: "05X-XXX-0501", contractValue: 260000, budget: 190000, progress: 52, status: "نشط" },
-        { id: "PRJ-702", name: "توريد وتركيب واجهات ألمنيوم — حريملاء", client: "مجمع الشمال التجاري", phone: "05X-XXX-0502", contractValue: 145000, budget: 105000, progress: 65, status: "نشط" },
+        { id: "PRJ-702", name: "توريد وتركيب واجهات ألمنيوم — حي الياسمين", client: "مجمع الشمال التجاري", phone: "05X-XXX-0502", contractValue: 145000, budget: 105000, progress: 65, status: "نشط" },
         { id: "PRJ-703", name: "أعمال خرسانة وأسوار مستودع — ملهم", client: "مستودعات الرمال الحديثة", phone: "05X-XXX-0503", contractValue: 185000, budget: 140000, progress: 40, status: "نشط" },
         { id: "PRJ-704", name: "صيانة وتطوير مجمّع تجاري — ثادق", client: "مجموعة السدير العقارية", phone: "05X-XXX-0504", contractValue: 98000, budget: 72000, progress: 100, status: "مكتمل" }
       ],
@@ -159,13 +162,13 @@
   const fmtSARHtml = (n) => {
     const v = Math.round(Number(n || 0));
     const sign = v < 0 ? "-" : "";
-    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
+    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span>`;
   };
   const fmtExactHtml = (n) => {
     const v = Number(n || 0);
     const sign = v < 0 ? "-" : "";
     const abs = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return `<span class="money-val"><bdi dir="ltr">${sign}${abs}</bdi>&nbsp;ر.س</span>`;
+    return `<span class="money-val"><bdi dir="ltr">${sign}${abs}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span>`;
   };
   const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
   const projById = (id) => state.projects.find((p) => p.id === id);
@@ -528,8 +531,8 @@
     document.getElementById("csWork").innerHTML = fmtExactHtml(c.work);
     document.getElementById("csCum").innerHTML = fmtExactHtml(c.cumulative);
     document.getElementById("csCumPct").innerHTML = ltrHtml(cumPct + "%");
-    document.getElementById("csAdv").innerHTML = `<span class="money-val"><bdi dir="ltr">-${c.adv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span>`;
-    document.getElementById("csRet").innerHTML = `<span class="money-val"><bdi dir="ltr">-${c.ret.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span>`;
+    document.getElementById("csAdv").innerHTML = `<span class="money-val"><bdi dir="ltr">-${c.adv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span>`;
+    document.getElementById("csRet").innerHTML = `<span class="money-val"><bdi dir="ltr">-${c.ret.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span>`;
     document.getElementById("csTaxable").innerHTML = fmtExactHtml(c.taxable);
     document.getElementById("csVat").innerHTML = fmtExactHtml(c.vat);
     document.getElementById("csNet").innerHTML = fmtExactHtml(c.net);
@@ -635,8 +638,8 @@
           </div>
         </div>
         <div class="print-grid">
-          <div class="print-row"><strong>خصم الدفعة (${ltrHtml(c.advancePct + "%")}):</strong><span class="num money-val"><bdi dir="ltr">-${t.adv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span></div>
-          <div class="print-row"><strong>محجوز الضمان (${ltrHtml(c.retentionPct + "%")}):</strong><span class="num money-val"><bdi dir="ltr">-${t.ret.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span></div>
+          <div class="print-row"><strong>خصم الدفعة (${ltrHtml(c.advancePct + "%")}):</strong><span class="num money-val"><bdi dir="ltr">-${t.adv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span></div>
+          <div class="print-row"><strong>محجوز الضمان (${ltrHtml(c.retentionPct + "%")}):</strong><span class="num money-val"><bdi dir="ltr">-${t.ret.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span></div>
           <div class="print-row"><strong>الوعاء الخاضع للضريبة:</strong><span class="num">${fmtExactHtml(t.taxable)}</span></div>
           <div class="print-row"><strong>الضريبة (${ltrHtml(Math.round(c.vatRate * 100) + "%")}):</strong><span class="num">${fmtExactHtml(t.vat)}</span></div>
         </div>

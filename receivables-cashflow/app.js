@@ -42,9 +42,12 @@
     if (!isoStr) return "";
     try {
       const d = new Date(isoStr + "T12:00:00");
-      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", {
         day: "numeric", month: "long", year: "numeric"
-      }).format(d);
+      })
+        .format(d)
+        .replace(/[٠-٩]/g, (ch) => String(ch.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, (ch) => String(ch.charCodeAt(0) - 1776));
     } catch (_) {
       return "";
     }
@@ -142,7 +145,7 @@
         },
         {
           id: "INV-404",
-          client: "مجمع الواحة التجاري — حريملاء",
+          client: "مجمع الواحة التجاري — شمال الرياض",
           phone: "05X-XXX-0404",
           project: "تحديث الإنارة الخارجية ولوحات التوزيع",
           total: 24000,
@@ -266,7 +269,7 @@
   const fmtSARHtml = (n) => {
     const v = Math.round(Number(n || 0));
     const sign = v < 0 ? "-" : "";
-    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
+    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span>`;
   };
   const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
 
@@ -534,7 +537,7 @@
       alerts.push({
         danger: true,
         title: `وعد سداد مكسور: ${r.client}`,
-        sub: `تجاوز الوعد (${r.promiseDate}) بـ ${arCount(daysBetweenToday(r.promiseDate), "يوم واحد", "يومين", "أيام", "يوماً")} — المتبقي ${fmtSAR(remaining(r))}`,
+        subHtml: `تجاوز الوعد (${ltrHtml(r.promiseDate)}) بـ ${arCount(daysBetweenToday(r.promiseDate), "يوم واحد", "يومين", "أيام", "يوماً")} — المتبقي ${fmtSARHtml(remaining(r))}`,
         id: r.id
       });
     });
@@ -542,7 +545,7 @@
       alerts.push({
         danger: true,
         title: `تركّز سيولة مرتفع (${m.top2Pct}%)`,
-        sub: `معظم المستحقات معلّقة لدى: ${m.top2Names.join(" و")}`,
+        subHtml: `معظم المستحقات معلّقة لدى: ${escapeHtml(m.top2Names.join(" و"))}`,
         id: null
       });
     }
@@ -550,7 +553,7 @@
       alerts.push({
         danger: true,
         title: "عجز سيولة متوقّع خلال 30 يوماً",
-        sub: `قيمة العجز بعد احتساب الرصيد الحالي: ${fmtSAR(Math.abs(m.endingCash30))} — راجع جدول الالتزامات`,
+        subHtml: `قيمة العجز بعد احتساب الرصيد الحالي: ${fmtSARHtml(Math.abs(m.endingCash30))} — راجع جدول الالتزامات`,
         id: null
       });
     }
@@ -559,7 +562,7 @@
         <div class="alert-item ${a.danger ? "danger" : ""}">
           <div>
             <div class="cell-title">${escapeHtml(a.title)}</div>
-            <div class="cell-sub">${escapeHtml(a.sub)}</div>
+            <div class="cell-sub">${a.subHtml}</div>
           </div>
           ${a.id ? `<button class="btn btn-secondary btn-sm" data-statement="${escapeHtml(a.id)}">مطالبة</button>` : `<span class="badge b-danger">مخاطرة</span>`}
         </div>`).join("")

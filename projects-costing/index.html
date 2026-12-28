@@ -56,6 +56,7 @@
           يُصمّم وفق مراكز التكلفة ونظام المستخلصات في مؤسستك. التعديلات هنا تُحفظ محلياً في متصفحك فقط.
         </div>
         <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link side-cta" href="../index.html?system=projects#contact">اطلب تخصيص هذا النظام لمنشأتك ←</a>
         <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
       </div>
     </aside>
@@ -67,7 +68,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <div>
-            <div class="topbar-title-row"><h2 id="pageTitle">لوحة ربحية المشاريع</h2><span class="v3-demo-tag">بيانات تجريبية افتراضية</span></div>
+            <div class="topbar-title-row"><h2 id="pageTitle">لوحة ربحية المشاريع</h2><span class="v3-demo-tag">بيانات تجريبية</span></div>
             <div class="topbar-sub" id="topbarBrandSub">مثال تطبيقي لرقابة تكلفة المشاريع والمستخلصات — يُخصّص باسم وهيكلة منشأتك</div>
             <div class="topbar-date" id="topbarDateBadge"></div>
           </div>
@@ -79,7 +80,7 @@
           </button>
           <button class="btn btn-secondary" id="exportCsvBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>تصدير Excel</span>
+            <span>تصدير <bdi dir="ltr">Excel</bdi></span>
           </button>
           <button class="btn btn-secondary" id="newExpBtn">+ مصروف</button>
           <button class="btn btn-primary" id="newProjBtn">
@@ -305,14 +306,14 @@
             </div>
             <div class="field">
               <label for="brPhone">جوال التواصل / المشاريع</label>
-              <input class="input num" id="brPhone" dir="ltr" placeholder="05X-XXX-XXXX" />
+              <input class="input num" id="brPhone" dir="ltr" placeholder="05XXXXXXXX" />
             </div>
             <div class="field full">
               <label for="brIban">رقم الآيبان البنكي للتحويل (يظهر في شهادة المستخلص)</label>
               <input class="input num" id="brIban" dir="ltr" placeholder="SAXX-XXXX-XXXX-XXXX-XXXX-XXXX" />
             </div>
             <div class="field full">
-              <label for="brLogoFile">شعار المنشأة (PNG / JPG — يُصغّر تلقائياً)</label>
+              <label for="brLogoFile">شعار المنشأة (<bdi dir="ltr">PNG / JPG</bdi> — يُصغّر تلقائياً)</label>
               <div class="logo-upload-row">
                 <div class="logo-preview-wrap" id="brLogoPreview">لا يوجد شعار</div>
                 <div style="display:grid;gap:8px;flex:1">
@@ -352,7 +353,7 @@
             </div>
             <div class="field">
               <label for="pjPhone">جوال مدير المشروع</label>
-              <input class="input num" id="pjPhone" dir="ltr" placeholder="05X-XXX-XXXX" />
+              <input class="input num" id="pjPhone" dir="ltr" placeholder="05XXXXXXXX" />
             </div>
             <div class="field">
               <label for="pjContract">قيمة العقد (ر.س) *</label>
@@ -444,7 +445,7 @@
           <span>فتح في واتساب</span>
         </button>
         <button type="button" class="btn btn-secondary" id="copyCertWaBtn">نسخ ملخص واتساب</button>
-        <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
+        <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ <bdi dir="ltr">PDF</bdi></button>
       </div>
     </div>
   </div>

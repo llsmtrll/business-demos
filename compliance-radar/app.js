@@ -42,9 +42,12 @@
     if (!isoStr) return "";
     try {
       const d = new Date(isoStr + "T12:00:00");
-      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", {
         day: "numeric", month: "long", year: "numeric"
-      }).format(d);
+      })
+        .format(d)
+        .replace(/[٠-٩]/g, (ch) => String(ch.charCodeAt(0) - 1632))
+        .replace(/[۰-۹]/g, (ch) => String(ch.charCodeAt(0) - 1776));
     } catch (_) {
       return "";
     }
@@ -289,7 +292,7 @@
   const fmtSARHtml = (n) => {
     const v = Math.round(Number(n || 0));
     const sign = v < 0 ? "-" : "";
-    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
+    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;<span class="sar-unit">ر.س</span></span>`;
   };
   const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
 

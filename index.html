@@ -731,22 +731,83 @@
           return;
         }
 
+        if (payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+          showStatus("يرجى إدخال بريد إلكتروني صحيح أو ترك الحقل فارغاً.", false);
+          return;
+        }
+
+        if (payload.website) {
+          showStatus("تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
+          form.reset();
+          return;
+        }
+
         submitBtn.disabled = true;
         submitBtn.querySelector("span").textContent = "جارٍ الإرسال...";
         statusEl.className = "form-status";
 
         try {
-          const res = await fetch("/api/contact", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+          const cfgRes = await fetch("/api/contact-config", {
+            method: "GET",
+            headers: { "Accept": "application/json" }
           });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.ok) {
-            showStatus(data.message || "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
-            form.reset();
+          const cfg = await cfgRes.json().catch(() => ({}));
+          if (!cfgRes.ok || !cfg.ok) {
+            showStatus(cfg.message || "خدمة استلام الرسائل غير مفعّلة بعد في إعدادات Cloudflare.", false);
+            return;
+          }
+
+          if (cfg.provider === "web3forms" && cfg.key) {
+            const formattedMessage = [
+              "الاسم: " + payload.name,
+              "المنشأة: " + (payload.company || "غير محدد"),
+              "رقم الجوال: " + payload.phone,
+              "البريد الإلكتروني للعميل: " + (payload.email || "غير محدد"),
+              "",
+              "التحدي أو العملية المطلوب تحسينها:",
+              payload.challenge
+            ].join("\n");
+
+            const w3Payload = {
+              access_key: cfg.key,
+              subject: "طلب استشارة من منشأة: " + (payload.company || payload.name),
+              from_name: "بوابة الحلول الرقمية للمنشآت",
+              name: payload.name,
+              botcheck: "",
+              message: formattedMessage
+            };
+            if (payload.email) {
+              w3Payload.email = payload.email;
+            }
+
+            const res = await fetch("https://api.web3forms.com/submit", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+              },
+              body: JSON.stringify(w3Payload)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
+              showStatus("تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
+              form.reset();
+            } else {
+              showStatus("تعذّر إرسال الرسالة حالياً. يرجى المحاولة مرة أخرى بعد قليل.", false);
+            }
           } else {
-            showStatus(data.message || "تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.", false);
+            const res = await fetch("/api/contact", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+              showStatus(data.message || "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
+              form.reset();
+            } else {
+              showStatus(data.message || "تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.", false);
+            }
           }
         } catch (_) {
           showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى المحاولة لاحقاً أو التأكد من إعدادات Cloudflare.", false);

@@ -18,6 +18,10 @@
       --emerald-dark: #065f46;
       --amber: #b45309;
       --amber-dark: #92400e;
+      --indigo: #4338ca;
+      --indigo-dark: #3730a3;
+      --plum: #6d28d9;
+      --plum-dark: #5b21b6;
       --bg: #f3f6fa;
       --surface: #ffffff;
       --text: #0f172a;
@@ -181,6 +185,8 @@
     .icon-blue { background: linear-gradient(135deg, #1d4ed8, #1e3a8a); }
     .icon-emerald { background: linear-gradient(135deg, #059669, #065f46); }
     .icon-amber { background: linear-gradient(135deg, #d97706, #92400e); }
+    .icon-indigo { background: linear-gradient(135deg, #4f46e5, #3730a3); }
+    .icon-plum { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
     .tag {
       display: inline-block;
       font-size: 0.78rem;
@@ -193,6 +199,8 @@
     .tag-blue { background: #dbeafe; color: #1e40af; }
     .tag-emerald { background: #d1fae5; color: #065f46; }
     .tag-amber { background: #fef3c7; color: #92400e; }
+    .tag-indigo { background: #e0e7ff; color: #3730a3; }
+    .tag-plum { background: #ede9fe; color: #5b21b6; }
     .card h2 {
       font-size: 1.25rem;
       color: var(--navy);
@@ -236,6 +244,8 @@
     .card-blue .features li svg { color: var(--blue); }
     .card-emerald .features li svg { color: var(--emerald); }
     .card-amber .features li svg { color: var(--amber); }
+    .card-indigo .features li svg { color: var(--indigo); }
+    .card-plum .features li svg { color: var(--plum); }
 
     .btn {
       margin-top: auto;
@@ -259,6 +269,10 @@
     .btn-emerald:hover { background: var(--emerald-dark); }
     .btn-amber { background: var(--amber); color: #fff; }
     .btn-amber:hover { background: var(--amber-dark); }
+    .btn-indigo { background: var(--indigo); color: #fff; }
+    .btn-indigo:hover { background: var(--indigo-dark); }
+    .btn-plum { background: var(--plum); color: #fff; }
+    .btn-plum:hover { background: var(--plum-dark); }
 
     .value-section {
       margin-top: 34px;
@@ -624,6 +638,90 @@
           </ul>
           <a class="btn btn-amber" href="./compliance-radar/index.html">
             <span>استعرض نموذج رادار الالتزامات والتجديدات.</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </a>
+        </div>
+      </article>
+
+      <!-- Solution 5: Projects Costing & Progress Certificates -->
+      <article class="card card-indigo">
+        <div class="card-top">
+          <div class="icon-box icon-indigo" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18"/>
+              <path d="M5 21V7l8-4v18"/>
+              <path d="M19 21V11l-6-4"/>
+              <path d="M9 9v.01"/><path d="M9 13v.01"/><path d="M9 17v.01"/>
+            </svg>
+          </div>
+          <span class="tag tag-indigo">المشاريع والمستخلصات</span>
+          <h2>رقابة تكلفة المشاريع وكشف الهدر قبل الإغلاق.</h2>
+          <p>لا تنتظر نهاية المشروع لتكتشف أن التكلفة أكلت الربح. قارن المصروف الفعلي بالميزانية ونسبة الإنجاز، وأصدر المستخلصات مع محجوز الضمان بدقة.</p>
+        </div>
+        <div class="card-body">
+          <div class="outcome-label">ماذا يحقق لمنشأتك؟</div>
+          <ul class="features">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>مقارنة المصروف الفعلي بالميزانية المعتمدة ومراكز التكلفة لحظياً.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>رادار يكشف نزيف التكلفة مبكراً بمقارنة نسبة الصرف مع نسبة الإنجاز.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>إصدار مستخلصات المالك ومقاولي الباطن وحساب محجوز الضمان تلقائياً.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>طباعة شهادة مستخلص PDF وتصدير تقارير الربحية إلى Excel.</span>
+            </li>
+          </ul>
+          <a class="btn btn-indigo" href="./projects-costing/index.html">
+            <span>استعرض نموذج إدارة المشاريع والمستخلصات.</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </a>
+        </div>
+      </article>
+
+      <!-- Solution 6: HR, Payroll, Loans & Custody -->
+      <article class="card card-plum">
+        <div class="card-top">
+          <div class="icon-box icon-plum" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <span class="tag tag-plum">الموارد البشرية والرواتب</span>
+          <h2>ضبط مسيرات الرواتب والإضافي والسلف والعُهد.</h2>
+          <p>وفّر ساعات العمل اليدوي نهاية كل شهر. احسب الرواتب وساعات الإضافي والخصومات والتأمينات تلقائياً، وتابع سلف وعُهد موظفيك من شاشة واحدة.</p>
+        </div>
+        <div class="card-body">
+          <div class="outcome-label">ماذا يحقق لمنشأتك؟</div>
+          <ul class="features">
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>حساب الإضافي والغياب والتأمينات (للسعوديين) وصافي الراتب تلقائياً.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>ربط أقساط السلف مباشرة بمسير الرواتب وترحيل الأرصدة المتبقية.</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>سجل دقيق للعُهد المسلمة للموظفين (مركبات، أجهزة، نثريات).</span>
+            </li>
+            <li>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>إصدار كشف راتب فردي ومسير إجمالي PDF وتصدير Excel للتحويلات.</span>
+            </li>
+          </ul>
+          <a class="btn btn-plum" href="./hr-payroll/index.html">
+            <span>استعرض نموذج الموظفين ومسير الرواتب.</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </a>
         </div>

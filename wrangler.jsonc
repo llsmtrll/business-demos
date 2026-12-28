@@ -3,6 +3,9 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-28",
   "keep_vars": true,
+  "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHGArezBV2TH9kL0"
+  },
   "ai": {
     "binding": "AI"
   },
@@ -23,6 +26,9 @@
     }
   },
   "previews": {
+    "vars": {
+      "TURNSTILE_SITE_KEY": "0x4AAAAAAHGArezBV2TH9kL0"
+    },
     "ai": {
       "binding": "AI"
     }

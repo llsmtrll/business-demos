@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "pricing_margins_demo_v2";
+  const STORAGE_KEY = "pricing_margins_demo_v3";
 
   function todayPlus(days) {
     const d = new Date();
@@ -36,7 +36,7 @@
         {
           id: "QT-301",
           client: "مجمع السدير التجاري",
-          phone: "0552219800",
+          phone: "05X-XXX-0301",
           title: "توريد وتركيب 6 مكيفات سبليت",
           date: todayPlus(-4),
           validity: 14,
@@ -51,7 +51,7 @@
         {
           id: "QT-302",
           client: "استراحة الريف الفاخرة",
-          phone: "0508841223",
+          phone: "05X-XXX-0302",
           title: "تحديث إنارة السور والممرات الخارجية",
           date: todayPlus(-7),
           validity: 10,
@@ -67,7 +67,7 @@
         {
           id: "QT-303",
           client: "شركة أركان للتطوير العقاري",
-          phone: "0543309911",
+          phone: "05X-XXX-0303",
           title: "عقد صيانة وقائية سنوي للمكاتب",
           date: todayPlus(-2),
           validity: 15,
@@ -82,7 +82,7 @@
         {
           id: "QT-304",
           client: "مخبز القمح الذهبي",
-          phone: "0567781024",
+          phone: "05X-XXX-0304",
           title: "صيانة عاجلة وتنظيف وحدات التبريد",
           date: todayPlus(-11),
           validity: 7,
@@ -97,7 +97,7 @@
         {
           id: "QT-305",
           client: "مدارس النخبة الأهلية",
-          phone: "0539014422",
+          phone: "05X-XXX-0305",
           title: "تجديد قواطع وإنارة الجناح الغربي",
           date: todayPlus(-1),
           validity: 21,

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "ops_maintenance_demo_v2";
+  const STORAGE_KEY = "ops_maintenance_demo_v3";
 
   function todayPlus(days) {
     const d = new Date();
@@ -25,16 +25,16 @@
   function getSeedData() {
     return {
       technicians: [
-        { id: "t1", name: "خالد العتيبي", specialty: "تكييف وتبريد", phone: "0554128901" },
-        { id: "t2", name: "محمد الشهري", specialty: "كهرباء وإنارة", phone: "0507731245" },
-        { id: "t3", name: "راجيش كومار", specialty: "سباكة وصيانة عامة", phone: "0542198830" },
-        { id: "t4", name: "فهد القحطاني", specialty: "صيانة دورية ومشرف", phone: "0569034412" }
+        { id: "t1", name: "خالد العتيبي", specialty: "تكييف وتبريد", phone: "05X-XXX-0101" },
+        { id: "t2", name: "محمد الشهري", specialty: "كهرباء وإنارة", phone: "05X-XXX-0102" },
+        { id: "t3", name: "راجيش كومار", specialty: "سباكة وصيانة عامة", phone: "05X-XXX-0103" },
+        { id: "t4", name: "فهد القحطاني", specialty: "صيانة دورية ومشرف", phone: "05X-XXX-0104" }
       ],
       orders: [
         {
           id: "WO-1041",
           client: "استراحة النخيل الريفية",
-          phone: "0551102299",
+          phone: "05X-XXX-0201",
           location: "حريملاء - حي الشمال",
           category: "تكييف وتبريد",
           techId: "t1",
@@ -48,7 +48,7 @@
         {
           id: "WO-1042",
           client: "شركة الأفق للتجارة",
-          phone: "0503398812",
+          phone: "05X-XXX-0202",
           location: "الرياض - حي الملقا",
           category: "كهرباء",
           techId: "t2",
@@ -62,7 +62,7 @@
         {
           id: "WO-1043",
           client: "مجمع الواحة السكني",
-          phone: "0548872100",
+          phone: "05X-XXX-0203",
           location: "الرياض - حي حطين",
           category: "سباكة",
           techId: "t3",
@@ -76,7 +76,7 @@
         {
           id: "WO-1044",
           client: "مدارس الأفق الأهلية",
-          phone: "0534419087",
+          phone: "05X-XXX-0204",
           location: "الرياض - حي الياسمين",
           category: "صيانة دورية",
           techId: "t4",
@@ -90,7 +90,7 @@
         {
           id: "WO-1045",
           client: "نزل الوادي التراثي",
-          phone: "0562291140",
+          phone: "05X-XXX-0205",
           location: "ملهم - طريق القصيم",
           category: "صيانة عامة",
           techId: "t3",
@@ -104,7 +104,7 @@
         {
           id: "WO-1046",
           client: "مكتب السدير العقاري",
-          phone: "0557803314",
+          phone: "05X-XXX-0206",
           location: "ثادق - الشارع العام",
           category: "تكييف وتبريد",
           techId: "t1",
@@ -118,7 +118,7 @@
         {
           id: "WO-1047",
           client: "مستودعات الرمال الحديثة",
-          phone: "0509123400",
+          phone: "05X-XXX-0207",
           location: "الرياض - الدرعية",
           category: "كهرباء",
           techId: "t2",
@@ -134,7 +134,7 @@
         {
           id: "CT-201",
           client: "مدارس الأفق الأهلية",
-          phone: "0534419087",
+          phone: "05X-XXX-0204",
           location: "الرياض - حي الياسمين",
           scope: "صيانة 20 وحدة تكييف + كهرباء (زيارة كل 3 أشهر)",
           value: 14500,
@@ -144,7 +144,7 @@
         {
           id: "CT-202",
           client: "استراحة النخيل الريفية",
-          phone: "0551102299",
+          phone: "05X-XXX-0201",
           location: "حريملاء - حي الشمال",
           scope: "صيانة وقائية شهرية للتكييف والمسابح والإنارة",
           value: 9600,
@@ -154,7 +154,7 @@
         {
           id: "CT-203",
           client: "مجمع الواحة السكني",
-          phone: "0548872100",
+          phone: "05X-XXX-0203",
           location: "الرياض - حي حطين",
           scope: "سباكة ومضخات وخزانات + طوارئ 24 ساعة",
           value: 18000,
@@ -164,7 +164,7 @@
         {
           id: "CT-204",
           client: "نزل الوادي التراثي",
-          phone: "0562291140",
+          phone: "05X-XXX-0205",
           location: "ملهم - طريق القصيم",
           scope: "صيانة شاملة موسمية للغرف والحديقة",
           value: 11200,

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شؤون الموظفين ومسير الرواتب والعُهد | نموذج تطبيقي مخصص</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div>
+          <h1>الموظفون والرواتب</h1>
+          <span>مسير الرواتب والإضافي والعُهد</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>لوحة الموارد البشرية</span>
+        </button>
+        <button class="nav-btn" data-view="payroll">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>مسير الرواتب والإضافي</span>
+          <span class="nav-badge num" id="empCountBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="loans">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+          <span>السلف والعُهد</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill">
+          <strong>نموذج تجريبي — يُخصّص لكل منشأة</strong><br/>
+          يُصمّم وفق لائحة الرواتب والإضافي والعُهد في مؤسستك. البيانات هنا تجريبية وتُحفظ محلياً في متصفحك فقط.
+        </div>
+        <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="فتح القائمة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle">لوحة الموارد البشرية</h2>
+            <div class="topbar-sub">مثال تطبيقي لإدارة الموظفين ومسيرات الرواتب — يُخصّص باسم وهيكلة منشأتك</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="exportCsvBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تصدير Excel</span>
+          </button>
+          <button class="btn btn-secondary" id="printFullPayrollBtn">طباعة المسير (PDF)</button>
+          <button class="btn btn-primary" id="newEmpBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>إضافة موظف</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- View 1: HR Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header"><h3>توزيع تكلفة الرواتب حسب القسم</h3></div>
+              <div class="panel-body"><div class="bar-list" id="deptBars"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header">
+                <h3>تنبيهات الموارد البشرية والرواتب</h3>
+                <button class="btn btn-secondary btn-sm" id="gotoPayrollBtn">فتح المسير</button>
+              </div>
+              <div class="panel-body"><div class="alert-list" id="hrAlerts"></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>ملخص الأقسام والتوطين</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>القسم</th>
+                    <th>عدد الموظفين</th>
+                    <th>سعودي / مقيم</th>
+                    <th>إجمالي الإضافي</th>
+                    <th>إجمالي أقساط السلف</th>
+                    <th>صافي المسير الشهري</th>
+                  </tr>
+                </thead>
+                <tbody id="deptSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Interactive Payroll Sheet -->
+        <section class="view" id="view-payroll">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="filters">
+                <input class="input search-input" type="search" id="empSearch" placeholder="ابحث باسم الموظف، المسمى الوظيفي، أو الرقم المرجعي..." />
+                <select class="select" id="deptFilter">
+                  <option value="all">كل الأقسام</option>
+                  <option value="الإدارة والمحاسبة">الإدارة والمحاسبة</option>
+                  <option value="التشغيل والميدان">التشغيل والميدان</option>
+                  <option value="المصنع والورشة">المصنع والورشة</option>
+                  <option value="النقل والأسطول">النقل والأسطول</option>
+                </select>
+                <select class="select" id="natFilter">
+                  <option value="all">الجميع</option>
+                  <option value="سعودي">سعودي</option>
+                  <option value="مقيم">مقيم</option>
+                </select>
+              </div>
+              <p class="cell-sub" style="margin-top:10px">تلميح: عدّل <strong>ساعات الإضافي</strong> أو <strong>أيام الغياب</strong> مباشرة داخل الجدول وسيُعاد حساب التأمينات (9.75% للسعوديين) وقسط السلفة وصافي الراتب فوراً.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>مسير الرواتب الشهري (<span class="num" id="filteredCount">0</span>)</h3>
+              <div style="font-size:0.9rem;color:var(--navy)">الإجمالي الصافي: <strong class="num" id="payrollGrandTotal">0 ر.س</strong></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الموظف والقسم</th>
+                    <th>الأساسي + البدلات</th>
+                    <th style="width:94px">ساعات إضافي</th>
+                    <th style="width:90px">أيام غياب</th>
+                    <th>التأمينات / السلفة</th>
+                    <th>صافي الراتب</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="payrollTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Loans & Custody -->
+        <section class="view" id="view-loans">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>سجل السلف والأقساط الشهرية</h3>
+              <button class="btn btn-primary btn-sm" id="newLoanBtn">+ إضافة سلفة</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الموظف</th>
+                    <th>إجمالي السلفة</th>
+                    <th>الرصيد المتبقي</th>
+                    <th>القسط الشهري</th>
+                    <th>تاريخ المنح</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="loansTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>سجل العُهد المسلمة للموظفين (مركبات / أجهزة / نثريات)</h3>
+            </div>
+            <div class="panel-body">
+              <form id="custodyForm" class="custody-form">
+                <div class="field">
+                  <label for="cuEmp">الموظف *</label>
+                  <select class="select" id="cuEmp"></select>
+                </div>
+                <div class="field">
+                  <label for="cuItem">وصف العهدة *</label>
+                  <input class="input" id="cuItem" required placeholder="مثال: جهاز فحص فريون / مركبة دينا" />
+                </div>
+                <div class="field">
+                  <label for="cuValue">القيمة التقديرية (ر.س)</label>
+                  <input class="input num" type="number" min="0" step="any" id="cuValue" value="0" />
+                </div>
+                <div class="field">
+                  <label for="cuDate">تاريخ التسليم *</label>
+                  <input class="input num" type="date" id="cuDate" required />
+                </div>
+                <button type="submit" class="btn btn-primary cu-submit">تسليم عهدة</button>
+              </form>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>الموظف</th>
+                    <th>العهدة</th>
+                    <th>القيمة التقديرية</th>
+                    <th>التاريخ</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="custodyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Employee -->
+  <div class="modal-backdrop" id="empModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="empModalTitle">
+      <div class="modal-header">
+        <h3 id="empModalTitle">إضافة موظف جديد</h3>
+        <button class="close-btn" data-close="empModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="empForm">
+        <div class="modal-body">
+          <input type="hidden" id="emId" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="emName">اسم الموظف *</label>
+              <input class="input" id="emName" required placeholder="مثال: عبدالرحمن السبيعي" />
+            </div>
+            <div class="field">
+              <label for="emRole">المسمى الوظيفي *</label>
+              <input class="input" id="emRole" required placeholder="مثال: مشرف عمليات" />
+            </div>
+            <div class="field">
+              <label for="emDept">القسم *</label>
+              <select class="select" id="emDept">
+                <option value="الإدارة والمحاسبة">الإدارة والمحاسبة</option>
+                <option value="التشغيل والميدان">التشغيل والميدان</option>
+                <option value="المصنع والورشة">المصنع والورشة</option>
+                <option value="النقل والأسطول">النقل والأسطول</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="emNat">الجنسية (لحساب التأمينات)</label>
+              <select class="select" id="emNat">
+                <option value="سعودي">سعودي (خصم تأمينات 9.75%)</option>
+                <option value="مقيم">مقيم</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="emRef">رقم مرجعي (هوية / إقامة)</label>
+              <input class="input num" id="emRef" dir="ltr" placeholder="10XX-XXXX-XX" />
+            </div>
+            <div class="field">
+              <label for="emPhone">رقم الجوال</label>
+              <input class="input num" id="emPhone" dir="ltr" placeholder="05X-XXX-XXXX" />
+            </div>
+            <div class="field">
+              <label for="emBasic">الراتب الأساسي (ر.س) *</label>
+              <input class="input num" type="number" min="0" step="any" id="emBasic" required value="4000" />
+            </div>
+            <div class="field">
+              <label for="emHousing">بدل السكن (ر.س)</label>
+              <input class="input num" type="number" min="0" step="any" id="emHousing" value="1000" />
+            </div>
+            <div class="field">
+              <label for="emTransport">بدل النقل وبدلات أخرى (ر.س)</label>
+              <input class="input num" type="number" min="0" step="any" id="emTransport" value="500" />
+            </div>
+            <div class="field">
+              <label for="emOvertime">ساعات إضافي هذا الشهر</label>
+              <input class="input num" type="number" min="0" step="0.5" id="emOvertime" value="0" />
+            </div>
+            <div class="field">
+              <label for="emAbsence">أيام غياب بدون عذر</label>
+              <input class="input num" type="number" min="0" step="0.5" id="emAbsence" value="0" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="empModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ بيانات الموظف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Loan -->
+  <div class="modal-backdrop" id="loanModal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>إضافة سلفة موظف</h3>
+        <button class="close-btn" data-close="loanModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="loanForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="lnEmp">الموظف *</label>
+            <select class="select" id="lnEmp"></select>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="lnTotal">مبلغ السلفة (ر.س) *</label>
+              <input class="input num" type="number" min="1" step="any" id="lnTotal" required />
+            </div>
+            <div class="field">
+              <label for="lnMonthly">القسط الشهري (ر.س) *</label>
+              <input class="input num" type="number" min="1" step="any" id="lnMonthly" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="lnDate">تاريخ المنح *</label>
+            <input class="input num" type="date" id="lnDate" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="loanModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ السلفة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Printable Payslip or Full Payroll -->
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="printModalTitle">كشف الراتب الشهري</h3>
+        <button class="close-btn" data-close="printModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body" id="printContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="copySlipWaBtn">نسخ كشف الراتب للواتساب</button>
+        <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

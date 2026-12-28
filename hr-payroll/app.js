@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  function cleanNumericText(raw) {
+    const normalized = String(raw == null ? "" : raw)
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/٫/g, ".")
+      .replace(/[^0-9.]/g, "");
+    const parts = normalized.split(".");
+    return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : normalized;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.numInput) {
+      const cleaned = cleanNumericText(e.target.value);
+      if (cleaned !== e.target.value) e.target.value = cleaned;
+    }
+  }, true);
+
   const STORAGE_KEY = "hr_payroll_demo_v2";
   const DEPTS = ["الإدارة والمحاسبة", "التشغيل والميدان", "المصنع والورشة", "النقل والأسطول"];
   const GOSI_CAP = 45000;
@@ -326,11 +342,11 @@
             </td>
             <td><div class="num cell-title">${fmtSARHtml(p.fixedTotal)}</div><div class="cell-sub num">أساسي ${fmtSARHtml(p.basic)}</div></td>
             <td>
-              <input class="input num inline-num" type="number" lang="en" dir="ltr" min="0" step="0.5" data-inline-ot="${escapeHtml(e.id)}" value="${e.overtimeHours || 0}" />
+              <input class="input num inline-num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="0.5" data-inline-ot="${escapeHtml(e.id)}" value="${e.overtimeHours || 0}" />
               <div class="cell-sub num money-val" data-ot-pay style="text-align:center;color:var(--emerald)"><bdi dir="ltr">+${Math.round(p.overtimePay).toLocaleString("en-US")}</bdi>&nbsp;ر.س</div>
             </td>
             <td>
-              <input class="input num inline-num" type="number" lang="en" dir="ltr" min="0" step="0.5" data-inline-abs="${escapeHtml(e.id)}" value="${e.absenceDays || 0}" />
+              <input class="input num inline-num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="0.5" data-inline-abs="${escapeHtml(e.id)}" value="${e.absenceDays || 0}" />
               <div class="cell-sub num money-val" data-abs-ded style="text-align:center;color:var(--red)"><bdi dir="ltr">-${Math.round(p.absenceDed).toLocaleString("en-US")}</bdi>&nbsp;ر.س</div>
             </td>
             <td>

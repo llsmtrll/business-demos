@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  function cleanNumericText(raw) {
+    const normalized = String(raw == null ? "" : raw)
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/٫/g, ".")
+      .replace(/[^0-9.]/g, "");
+    const parts = normalized.split(".");
+    return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : normalized;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.numInput) {
+      const cleaned = cleanNumericText(e.target.value);
+      if (cleaned !== e.target.value) e.target.value = cleaned;
+    }
+  }, true);
+
   const STORAGE_KEY = "compliance_radar_demo_v3";
   const CATEGORIES = ["العمالة والإقامات", "التراخيص والمنشأة", "المركبات والأسطول", "العقود والإيجارات"];
 

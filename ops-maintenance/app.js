@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  function cleanNumericText(raw) {
+    const normalized = String(raw == null ? "" : raw)
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/٫/g, ".")
+      .replace(/[^0-9.]/g, "");
+    const parts = normalized.split(".");
+    return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : normalized;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.numInput) {
+      const cleaned = cleanNumericText(e.target.value);
+      if (cleaned !== e.target.value) e.target.value = cleaned;
+    }
+  }, true);
+
   const STORAGE_KEY = "ops_maintenance_demo_v4";
 
   function todayPlus(days) {
@@ -569,7 +585,7 @@
             <span class="num cell-sub">${ltrHtml(c.id)}</span>
           </div>
           <p style="font-size:0.86rem;color:#334155">${escapeHtml(c.scope)}</p>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">${visitBadge}${endBadge}<span class="badge b-neutral">كل ${intervalLabel(c.intervalDays)}</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">${visitBadge}${endBadge}<span class="badge b-neutral">${intervalLabel(c.intervalDays)}</span></div>
           <div style="font-size:0.82rem;color:var(--muted);display:grid;gap:3px">
             <div>الزيارة القادمة: <strong class="num" style="color:var(--navy)">${ltrHtml(c.nextVisit)}</strong></div>
             <div>انتهاء العقد: <strong class="num" style="color:var(--navy)">${ltrHtml(c.endDate)}</strong></div>

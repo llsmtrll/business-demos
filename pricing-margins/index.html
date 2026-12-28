@@ -147,7 +147,7 @@
                     </div>
                     <div class="field">
                       <label for="qValidity">صلاحية العرض (بالأيام)</label>
-                      <input class="input num" type="number" lang="en" dir="ltr" min="1" id="qValidity" value="14" />
+                      <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="1" id="qValidity" value="14" />
                     </div>
                     <div class="field">
                       <label for="qStatus">حالة العرض</label>
@@ -204,13 +204,13 @@
               <h3 style="color:var(--navy);font-size:1.05rem">الملخص المالي المباشر</h3>
               <div class="summary-row"><span>إجمالي التكلفة (داخلي)</span><strong class="num" id="sumCost">0 ر.س</strong></div>
               <div class="summary-row"><span>المجموع قبل الضريبة</span><strong class="num" id="sumSubtotal">0 ر.س</strong></div>
-              <div class="summary-row"><span>الخصم (ريال)</span><input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="qDiscount" value="0" style="width:110px;text-align:left;padding:5px 8px" /></div>
+              <div class="summary-row"><span>الخصم (ريال)</span><input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="qDiscount" value="0" style="width:110px;text-align:left;padding:5px 8px" /></div>
               <div class="summary-row"><span id="vatLabel">ضريبة القيمة المضافة (15%)</span><strong class="num" id="sumVat">0 ر.س</strong></div>
               <div class="summary-row total"><span>الإجمالي النهائي</span><span class="num" id="sumGrand">0 ر.س</span></div>
 
               <div class="summary-row">
                 <label for="minMarginInput" style="font-size:0.86rem;color:#334155">الحد الأدنى لهامش الربح (%)</label>
-                <input class="input num" type="number" lang="en" dir="ltr" min="0" max="90" step="1" id="minMarginInput" value="15" style="width:84px;text-align:left;padding:5px 8px" />
+                <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" max="90" step="1" id="minMarginInput" value="15" style="width:84px;text-align:left;padding:5px 8px" />
               </div>
 
               <div class="margin-card" id="marginCard">
@@ -279,11 +279,11 @@
                 <div class="field catalog-pricing-row">
                   <div class="field">
                     <label for="catCost">التكلفة (ر.س)</label>
-                    <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="catCost" required placeholder="0" />
+                    <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="catCost" required placeholder="0" />
                   </div>
                   <div class="field">
                     <label for="catPrice">سعر البيع (ر.س)</label>
-                    <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="catPrice" required placeholder="0" />
+                    <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="catPrice" required placeholder="0" />
                   </div>
                   <button type="submit" class="btn btn-primary">إضافة</button>
                 </div>

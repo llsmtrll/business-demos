@@ -205,7 +205,7 @@
                 </div>
                 <div class="field">
                   <label for="cuValue">القيمة التقديرية (ر.س)</label>
-                  <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="cuValue" value="0" />
+                  <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="cuValue" value="0" />
                 </div>
                 <div class="field">
                   <label for="cuDate">تاريخ التسليم *</label>
@@ -289,23 +289,23 @@
             </div>
             <div class="field">
               <label for="emBasic">الراتب الأساسي (ر.س) *</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="emBasic" required value="4000" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="emBasic" required value="4000" />
             </div>
             <div class="field">
               <label for="emHousing">بدل السكن (ر.س)</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="emHousing" value="1000" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="emHousing" value="1000" />
             </div>
             <div class="field">
               <label for="emTransport">بدل النقل وبدلات أخرى (ر.س)</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="emTransport" value="500" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="emTransport" value="500" />
             </div>
             <div class="field">
               <label for="emOvertime">ساعات إضافي هذا الشهر</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="0.5" id="emOvertime" value="0" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="0.5" id="emOvertime" value="0" />
             </div>
             <div class="field">
               <label for="emAbsence">أيام غياب بدون عذر</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="0.5" id="emAbsence" value="0" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="0.5" id="emAbsence" value="0" />
             </div>
           </div>
         </div>
@@ -333,11 +333,11 @@
           <div class="form-grid">
             <div class="field">
               <label for="lnTotal">مبلغ السلفة (ر.س) *</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="lnTotal" required />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="1" step="any" id="lnTotal" required />
             </div>
             <div class="field">
               <label for="lnMonthly">القسط الشهري (ر.س) *</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="lnMonthly" required />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="1" step="any" id="lnMonthly" required />
             </div>
           </div>
           <div class="field">

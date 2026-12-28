@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  function cleanNumericText(raw) {
+    const normalized = String(raw == null ? "" : raw)
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/٫/g, ".")
+      .replace(/[^0-9.]/g, "");
+    const parts = normalized.split(".");
+    return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : normalized;
+  }
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.numInput) {
+      const cleaned = cleanNumericText(e.target.value);
+      if (cleaned !== e.target.value) e.target.value = cleaned;
+    }
+  }, true);
+
   const STORAGE_KEY = "pricing_margins_demo_v4";
 
   function todayPlus(days) {
@@ -348,9 +364,9 @@
     tbody.innerHTML = builderItems.map((it, i) => `
       <tr>
         <td><input class="input" data-item-idx="${i}" data-field="desc" value="${escapeHtml(it.desc)}" placeholder="وصف الخدمة أو الصنف" /></td>
-        <td><input class="input num" type="number" lang="en" dir="ltr" min="0" data-item-idx="${i}" data-field="qty" value="${Math.max(0, Number(it.qty || 0))}" /></td>
-        <td><input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" data-item-idx="${i}" data-field="cost" value="${Math.max(0, Number(it.cost || 0))}" /></td>
-        <td><input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" data-item-idx="${i}" data-field="price" value="${Math.max(0, Number(it.price || 0))}" /></td>
+        <td><input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" data-item-idx="${i}" data-field="qty" value="${Math.max(0, Number(it.qty || 0))}" /></td>
+        <td><input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" data-item-idx="${i}" data-field="cost" value="${Math.max(0, Number(it.cost || 0))}" /></td>
+        <td><input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" data-item-idx="${i}" data-field="price" value="${Math.max(0, Number(it.price || 0))}" /></td>
         <td class="num cell-title">${fmtSARSmartHtml(Math.max(0, it.qty || 0) * Math.max(0, it.price || 0))}</td>
         <td><button type="button" class="btn btn-danger btn-sm" data-remove-item="${i}">&times;</button></td>
       </tr>`).join("");

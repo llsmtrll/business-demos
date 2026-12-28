@@ -170,7 +170,7 @@
                 <strong style="color:var(--navy);font-size:0.95rem">الرصيد النقدي الحالي بالبنك / الصندوق (ر.س)</strong>
                 <div class="cell-sub">يُضاف هذا الرصيد لتوقّعات الـ 30 يوماً لمعرفة الفائض أو العجز الفعلي</div>
               </div>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="startingCashInput" value="25000" style="width:180px;text-align:left;font-weight:700" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="startingCashInput" value="25000" style="width:180px;text-align:left;font-weight:700" />
             </div>
           </div>
           <div class="forecast-grid" id="forecastSummary"></div>
@@ -201,7 +201,7 @@
                 </div>
                 <div class="field">
                   <label for="obAmount">المبلغ (ر.س) *</label>
-                  <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="obAmount" required placeholder="0" />
+                  <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="1" step="any" id="obAmount" required placeholder="0" />
                 </div>
                 <button type="submit" class="btn btn-primary ob-submit">إضافة الالتزام</button>
               </form>
@@ -257,11 +257,11 @@
             </div>
             <div class="field">
               <label for="rcTotal">إجمالي المطالبة (ر.س) *</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="rcTotal" required />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="1" step="any" id="rcTotal" required />
             </div>
             <div class="field">
               <label for="rcPaid">المحصّل حتى الآن (ر.س)</label>
-              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="rcPaid" value="0" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="rcPaid" value="0" />
             </div>
             <div class="field">
               <label for="rcDueDate">تاريخ الاستحقاق *</label>
@@ -315,7 +315,7 @@
           <div class="pay-summary" id="paySummary"></div>
           <div class="field">
             <label for="payAmount">المبلغ المحصّل الآن (ر.س) *</label>
-            <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="payAmount" required />
+            <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="1" step="any" id="payAmount" required />
           </div>
           <div class="field">
             <label for="payNote">مرجع الحوالة / ملاحظة</label>

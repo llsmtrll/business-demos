@@ -864,10 +864,10 @@
             method: "GET",
             headers: { "Accept": "application/json" }
           });
-          if (cfgRes.ok) {
-            const cfg = await cfgRes.json().catch(() => ({}));
+          const cfg = await cfgRes.json().catch(() => ({}));
+          if (cfg && typeof cfg === "object") {
             contactConfig = cfg;
-            if (cfg.ok && cfg.turnstileEnabled && cfg.turnstileSiteKey) {
+            if (cfg.turnstileEnabled && cfg.turnstileSiteKey) {
               loadTurnstileScript(cfg.turnstileSiteKey);
             }
             return cfg;

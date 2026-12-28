@@ -7,6 +7,46 @@ function jsonResponse(body, status) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
 }
 
+async function resolveSecret(val) {
+  if (!val) return "";
+  if (typeof val === "object" && typeof val.get === "function") {
+    const resolved = await val.get();
+    return resolved ? String(resolved).trim() : "";
+  }
+  return String(val).trim();
+}
+
+async function handleContactConfig(request, env) {
+  if (request.method !== "GET") {
+    return jsonResponse({ ok: false, message: "طريقة الطلب غير مدعومة." }, 405);
+  }
+
+  try {
+    const web3Key = await resolveSecret(env && env.WEB3FORMS_ACCESS_KEY);
+    if (web3Key) {
+      return jsonResponse({ ok: true, provider: "web3forms", key: web3Key }, 200);
+    }
+
+    const formSubmitToken = await resolveSecret(env && env.FORMSUBMIT_TOKEN);
+    if (formSubmitToken) {
+      return jsonResponse({ ok: true, provider: "server" }, 200);
+    }
+
+    console.warn(JSON.stringify({ event: "contact_config_missing" }));
+    return jsonResponse({
+      ok: false,
+      reason: "missing_key",
+      message: "لم يُعثر على المتغير WEB3FORMS_ACCESS_KEY في Runtime variables and secrets في Cloudflare."
+    }, 503);
+  } catch (err) {
+    console.error(JSON.stringify({
+      event: "contact_config_error",
+      error: err instanceof Error ? err.message : String(err)
+    }));
+    return jsonResponse({ ok: false, message: "تعذّر التحقق من إعدادات خدمة التواصل حالياً." }, 500);
+  }
+}
+
 async function handleContact(request, env) {
   if (request.method !== "POST") {
     return jsonResponse({ ok: false, message: "طريقة الطلب غير مدعومة." }, 405);
@@ -45,85 +85,55 @@ async function handleContact(request, env) {
     }));
 
     const subject = `طلب استشارة من منشأة: ${company || name}`;
-    const formattedMessage = [
-      `الاسم: ${name}`,
-      `المنشأة: ${company || "غير محدد"}`,
-      `رقم الجوال: ${phone}`,
-      `البريد الإلكتروني للعميل: ${email || "غير محدد"}`,
-      "",
-      "التحدي أو العملية المطلوب تحسينها:",
-      challenge
-    ].join("\n");
+    const formSubmitToken = await resolveSecret(env && env.FORMSUBMIT_TOKEN);
+    const web3Key = await resolveSecret(env && env.WEB3FORMS_ACCESS_KEY);
 
-    const web3Key = env && env.WEB3FORMS_ACCESS_KEY;
-    const formSubmitToken = env && env.FORMSUBMIT_TOKEN;
+    if (formSubmitToken) {
+      const fsPayload = {
+        _subject: subject,
+        _template: "table",
+        _captcha: "false",
+        name,
+        company: company || "غير محدد",
+        phone,
+        message: challenge
+      };
+      if (email) fsPayload.email = email;
 
-    let upstreamOk = false;
-
-    if (web3Key) {
-      const res = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({
-          access_key: web3Key,
-          subject,
-          from_name: "بوابة الحلول الرقمية للمنشآت",
-          name,
-          email: email || "no-reply@business-solutions.local",
-          message: formattedMessage
-        })
-      });
-      if (!res.ok) {
-        console.error(JSON.stringify({ event: "contact_upstream_error", provider: "web3forms", status: res.status }));
-      } else {
-        const result = await res.json().catch(() => ({}));
-        upstreamOk = Boolean(result.success);
-        if (!upstreamOk) {
-          console.error(JSON.stringify({ event: "contact_upstream_error", provider: "web3forms", status: res.status }));
-        }
-      }
-    } else if (formSubmitToken) {
       const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(formSubmitToken)}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: JSON.stringify({
-          _subject: subject,
-          _template: "table",
-          _captcha: "false",
-          name,
-          company: company || "غير محدد",
-          phone,
-          email: email || "غير محدد",
-          message: challenge
-        })
+        body: JSON.stringify(fsPayload)
       });
+
       if (!res.ok) {
         console.error(JSON.stringify({ event: "contact_upstream_error", provider: "formsubmit", status: res.status }));
-      } else {
-        const result = await res.json().catch(() => ({}));
-        upstreamOk = result.success === true || result.success === "true";
-        if (!upstreamOk) {
-          console.error(JSON.stringify({ event: "contact_upstream_error", provider: "formsubmit", status: res.status }));
-        }
+        return jsonResponse({ ok: false, message: "تعذّر إرسال الرسالة حالياً. يرجى المحاولة مرة أخرى بعد قليل." }, 502);
       }
-    } else {
+      const result = await res.json().catch(() => ({}));
+      if (!(result.success === true || result.success === "true")) {
+        console.error(JSON.stringify({ event: "contact_upstream_error", provider: "formsubmit", status: res.status }));
+        return jsonResponse({ ok: false, message: "تعذّر إرسال الرسالة حالياً. يرجى المحاولة مرة أخرى بعد قليل." }, 502);
+      }
+      return jsonResponse({ ok: true, message: "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت." }, 200);
+    }
+
+    if (web3Key) {
       return jsonResponse({
         ok: false,
-        message: "خدمة استلام الرسائل بانتظار إضافة مفتاح الاستلام في إعدادات Cloudflare."
-      }, 503);
+        reason: "use_client_web3forms",
+        message: "يرجى تحديث الصفحة وإعادة الإرسال مباشرة."
+      }, 409);
     }
 
-    if (!upstreamOk) {
-      return jsonResponse({ ok: false, message: "تعذّر إرسال الرسالة حالياً. يرجى المحاولة مرة أخرى بعد قليل." }, 502);
-    }
-
-    return jsonResponse({ ok: true, message: "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت." }, 200);
+    return jsonResponse({
+      ok: false,
+      reason: "missing_key",
+      message: "لم يُعثر على المتغير WEB3FORMS_ACCESS_KEY في Runtime variables and secrets في Cloudflare."
+    }, 503);
   } catch (err) {
     console.error(JSON.stringify({
       event: "contact_handler_error",
@@ -136,6 +146,9 @@ async function handleContact(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/contact-config") {
+      return handleContactConfig(request, env);
+    }
     if (url.pathname === "/api/contact") {
       return handleContact(request, env);
     }

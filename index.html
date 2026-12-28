@@ -706,6 +706,7 @@
 
   <script>
     (function () {
+      const DEFAULT_WEB3FORMS_KEY = "adbb0009-1ddd-4cac-a6a7-47255236b169";
       const form = document.getElementById("contactForm");
       const statusEl = document.getElementById("contactStatus");
       const submitBtn = document.getElementById("contactSubmitBtn");
@@ -747,55 +748,20 @@
         statusEl.className = "form-status";
 
         try {
-          const cfgRes = await fetch("/api/contact-config", {
-            method: "GET",
-            headers: { "Accept": "application/json" }
-          });
-          const cfg = await cfgRes.json().catch(() => ({}));
-          if (!cfgRes.ok || !cfg.ok) {
-            showStatus(cfg.message || "خدمة استلام الرسائل غير مفعّلة بعد في إعدادات Cloudflare.", false);
-            return;
+          let cfg = {};
+          try {
+            const cfgRes = await fetch("/api/contact-config", {
+              method: "GET",
+              headers: { "Accept": "application/json" }
+            });
+            if (cfgRes.ok) {
+              cfg = await cfgRes.json().catch(() => ({}));
+            }
+          } catch (_) {
+            cfg = {};
           }
 
-          if (cfg.provider === "web3forms" && cfg.key) {
-            const formattedMessage = [
-              "الاسم: " + payload.name,
-              "المنشأة: " + (payload.company || "غير محدد"),
-              "رقم الجوال: " + payload.phone,
-              "البريد الإلكتروني للعميل: " + (payload.email || "غير محدد"),
-              "",
-              "التحدي أو العملية المطلوب تحسينها:",
-              payload.challenge
-            ].join("\n");
-
-            const w3Payload = {
-              access_key: cfg.key,
-              subject: "طلب استشارة من منشأة: " + (payload.company || payload.name),
-              from_name: "بوابة الحلول الرقمية للمنشآت",
-              name: payload.name,
-              botcheck: "",
-              message: formattedMessage
-            };
-            if (payload.email) {
-              w3Payload.email = payload.email;
-            }
-
-            const res = await fetch("https://api.web3forms.com/submit", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-              },
-              body: JSON.stringify(w3Payload)
-            });
-            const data = await res.json().catch(() => ({}));
-            if (res.ok && data.success) {
-              showStatus("تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
-              form.reset();
-            } else {
-              showStatus("تعذّر إرسال الرسالة حالياً. يرجى المحاولة مرة أخرى بعد قليل.", false);
-            }
-          } else {
+          if (cfg.ok && cfg.provider === "server") {
             const res = await fetch("/api/contact", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -808,9 +774,54 @@
             } else {
               showStatus(data.message || "تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.", false);
             }
+            return;
           }
-        } catch (_) {
-          showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى المحاولة لاحقاً أو التأكد من إعدادات Cloudflare.", false);
+
+          const accessKey = (cfg.ok && cfg.provider === "web3forms" && cfg.key)
+            ? cfg.key
+            : DEFAULT_WEB3FORMS_KEY;
+
+          const formattedMessage = [
+            "الاسم: " + payload.name,
+            "المنشأة: " + (payload.company || "غير محدد"),
+            "رقم الجوال: " + payload.phone,
+            "البريد الإلكتروني للعميل: " + (payload.email || "غير محدد"),
+            "",
+            "التحدي أو العملية المطلوب تحسينها:",
+            payload.challenge
+          ].join("\n");
+
+          const w3Payload = {
+            access_key: accessKey,
+            subject: "طلب استشارة من منشأة: " + (payload.company || payload.name),
+            from_name: "بوابة الحلول الرقمية للمنشآت",
+            name: payload.name,
+            botcheck: "",
+            message: formattedMessage
+          };
+          if (payload.email) {
+            w3Payload.email = payload.email;
+          }
+
+          const res = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify(w3Payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success) {
+            showStatus("تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
+            form.reset();
+          } else {
+            console.error("Web3Forms submit failed:", res.status, data && data.message);
+            showStatus("تعذّر إرسال الرسالة حالياً. يرجى المحاولة مرة أخرى بعد قليل.", false);
+          }
+        } catch (err) {
+          console.error("Contact submit error:", err);
+          showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى المحاولة لاحقاً.", false);
         } finally {
           submitBtn.disabled = false;
           submitBtn.querySelector("span").textContent = "ناقش احتياجات منشأتك معنا";

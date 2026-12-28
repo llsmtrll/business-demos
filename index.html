@@ -1400,6 +1400,7 @@
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.ok) {
               lastSubmitAt = Date.now();
+              try { sessionStorage.setItem("ai_assistant_contact_submitted_v1", "1"); } catch (_) {}
               showStatus(data.message || "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
               form.reset();
             } else {
@@ -1454,6 +1455,7 @@
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.success) {
             lastSubmitAt = Date.now();
+            try { sessionStorage.setItem("ai_assistant_contact_submitted_v1", "1"); } catch (_) {}
             showStatus("تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
             form.reset();
           } else {

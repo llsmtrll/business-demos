@@ -3,15 +3,76 @@
 
   const DEFAULT_WEB3FORMS_KEY = "adbb0009-1ddd-4cac-a6a7-47255236b169";
   const CHAT_ENDPOINT = "/api/chat";
-  const MAX_HISTORY = 12;
+  const MAX_HISTORY = 16;
+  const STORAGE_HIST_KEY = "ai_assistant_history_v1";
+  const STORAGE_STATE_KEY = "ai_assistant_state_v1";
+  const CONTACT_FLAG_KEY = "ai_assistant_contact_submitted_v1";
 
   let isOpen = false;
   let isBusy = false;
   let history = [];
   let sentContacts = new Set();
+  let contactSubmitted = false;
   let lastDetectedCity = "";
   let contactCfg = null;
   let launchedAt = Date.now();
+
+  function isContactSubmitted() {
+    if (contactSubmitted || sentContacts.size > 0) return true;
+    try {
+      return sessionStorage.getItem(CONTACT_FLAG_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveSession() {
+    try {
+      sessionStorage.setItem(STORAGE_HIST_KEY, JSON.stringify(history.slice(-MAX_HISTORY)));
+      sessionStorage.setItem(STORAGE_STATE_KEY, JSON.stringify({
+        contactSubmitted: isContactSubmitted(),
+        city: lastDetectedCity
+      }));
+    } catch (_) {}
+  }
+
+  function markContactSubmitted() {
+    contactSubmitted = true;
+    try {
+      sessionStorage.setItem(CONTACT_FLAG_KEY, "1");
+    } catch (_) {}
+    saveSession();
+  }
+
+  function loadSession() {
+    try {
+      const rawHist = sessionStorage.getItem(STORAGE_HIST_KEY);
+      if (rawHist) {
+        const parsed = JSON.parse(rawHist);
+        if (Array.isArray(parsed)) {
+          history = parsed
+            .filter(function (m) {
+              return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim();
+            })
+            .slice(-MAX_HISTORY)
+            .map(function (m) { return { role: m.role, content: m.content.trim().slice(0, 600) }; });
+        }
+      }
+      const rawState = sessionStorage.getItem(STORAGE_STATE_KEY);
+      if (rawState) {
+        const st = JSON.parse(rawState);
+        if (st && typeof st === "object") {
+          if (st.contactSubmitted) contactSubmitted = true;
+          if (typeof st.city === "string" && st.city.trim()) lastDetectedCity = st.city.trim().slice(0, 40);
+        }
+      }
+      if (sessionStorage.getItem(CONTACT_FLAG_KEY) === "1") {
+        contactSubmitted = true;
+      }
+    } catch (_) {}
+  }
+
+  loadSession();
 
   const STYLES = `
     .ai-fab {
@@ -468,7 +529,7 @@
   }
 
   function addInlineBookingCard(prefillCity) {
-    if (sentContacts.size > 0) return;
+    if (isContactSubmitted()) return;
     clearQuickChips();
     clearBookingCards();
 
@@ -542,7 +603,20 @@
       "bot",
       "حياكم الله! أنا المساعد الذكي لمنظومة الحلول الرقمية المخصّصة.\n\nاسألني أي سؤال بحرية عن أنظمتنا أو احجز زيارة سريعة لمنشأتكم:"
     );
-    showDefaultChips();
+    if (history.length > 0) {
+      history.forEach(function (m) {
+        addMessage(m.role === "user" ? "user" : "bot", m.content);
+      });
+      if (!isContactSubmitted()) {
+        addChips([
+          { label: "حجز زيارة سريعة لمنشأتي", primary: true, onClick: openBookingFlow }
+        ]);
+      }
+      return;
+    }
+    if (!isContactSubmitted()) {
+      showDefaultChips();
+    }
   }
 
   function showDefaultChips() {
@@ -555,7 +629,7 @@
   }
 
   function openBookingFlow() {
-    if (sentContacts.size > 0) {
+    if (isContactSubmitted()) {
       addMessage("bot", "تم استلام طلبكم مسبقاً وسنتواصل معكم قريباً بإذن الله لتأكيد الموعد.");
       return;
     }
@@ -633,6 +707,12 @@
 
       if (ok) {
         clearBookingCards();
+        history.push({
+          role: "assistant",
+          content: "تم استلام بيانات تواصلك وإرسالها للفريق بنجاح، وسنتواصل معك قريباً لتأكيد موعد الزيارة."
+        });
+        if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+        markContactSubmitted();
         const cityTxt = (leadCity && leadCity !== "غير محدد") ? " في " + leadCity : "";
         addMessage(
           "bot",
@@ -667,8 +747,13 @@
     addMessage("user", text);
     history.push({ role: "user", content: text });
     if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+    saveSession();
 
     const foundContact = extractContact(text);
+    if (foundContact) {
+      contactSubmitted = true;
+      saveSession();
+    }
 
     isBusy = true;
     sendBtn.disabled = true;
@@ -678,7 +763,13 @@
       const res = await fetch(CHAT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ messages: history })
+        body: JSON.stringify({
+          messages: history,
+          sessionContext: {
+            contactSubmitted: isContactSubmitted(),
+            city: lastDetectedCity
+          }
+        })
       });
       const data = await res.json().catch(function () { return {}; });
       typing.remove();
@@ -694,13 +785,14 @@
 
       history.push({ role: "assistant", content: reply });
       if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+      saveSession();
       addMessage("bot", reply, "", badge);
 
       if (foundContact) {
         await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
-      } else if (data && data.showBookingCard && sentContacts.size === 0) {
+      } else if (data && data.showBookingCard && !isContactSubmitted()) {
         addInlineBookingCard(lastDetectedCity);
-      } else if (sentContacts.size === 0) {
+      } else if (!isContactSubmitted()) {
         addChips([
           { label: "حجز زيارة سريعة لمنشأتي", primary: true, onClick: openBookingFlow }
         ]);
@@ -713,7 +805,7 @@
       );
       if (foundContact) {
         await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
-      } else if (sentContacts.size === 0) {
+      } else if (!isContactSubmitted()) {
         addInlineBookingCard(lastDetectedCity);
       }
     } finally {

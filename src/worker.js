@@ -59,12 +59,8 @@ function normalizeArabicDigits(str) {
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
-function detectSessionState(cleanMessages) {
-  const userText = cleanMessages
-    .filter((m) => m.role === "user")
-    .map((m) => m.content)
-    .join(" ");
-  const norm = normalizeArabicDigits(userText);
+function hasContactInText(text) {
+  const norm = normalizeArabicDigits(text);
   const phoneMatch = norm.match(/(?:\+?966|0)?5\d[\d\s\-]{7,10}/);
   let hasPhone = false;
   if (phoneMatch) {
@@ -72,7 +68,20 @@ function detectSessionState(cleanMessages) {
     hasPhone = /^(?:\+?9665\d{8}|05\d{8}|5\d{8})$/.test(digits);
   }
   const hasEmail = /[^\s@]+@[^\s@]+\.[^\s@]+/.test(norm);
-  const hasContact = hasPhone || hasEmail;
+  return { hasPhone, hasEmail };
+}
+
+function detectSessionState(allMessages, clientContactSubmitted, clientCity) {
+  const userMessages = allMessages.filter((m) => m.role === "user");
+  const userText = userMessages.map((m) => m.content).join(" ");
+  const lastUserContent = userMessages.length ? userMessages[userMessages.length - 1].content : "";
+  const norm = normalizeArabicDigits(userText);
+  const overall = hasContactInText(userText);
+  const lastCheck = hasContactInText(lastUserContent);
+  const hasPhone = overall.hasPhone;
+  const hasEmail = overall.hasEmail;
+  const contactInLastMessage = lastCheck.hasPhone || lastCheck.hasEmail;
+  const hasContact = hasPhone || hasEmail || Boolean(clientContactSubmitted);
   let detectedCity = "";
   for (const city of SAUDI_CITIES) {
     if (norm.includes(city)) {
@@ -80,15 +89,49 @@ function detectSessionState(cleanMessages) {
       break;
     }
   }
+  if (!detectedCity && clientCity) {
+    detectedCity = String(clientCity).trim().slice(0, 40);
+  }
   const intentBooking = /زيار|موعد|حجز|تواصل|واتس|اتصال|جوال|كلموني|أبي|ابغى|أبغى|مهتم|عرض|سعر|تكلف/.test(norm);
-  return { hasPhone, hasEmail, hasContact, detectedCity, intentBooking };
+  return { hasPhone, hasEmail, hasContact, contactInLastMessage, detectedCity, intentBooking };
 }
 
 function buildSystemPrompt(sessionState) {
-  if (sessionState.hasContact) {
+  if (sessionState.hasContact && sessionState.contactInLastMessage) {
     return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية]:\n- العميل قدّم وسيلة تواصله الفعلية بالفعل والنظام يرسلها الآن تلقائياً للفريق.\n- رحّب به بحرارة وأكّد له: «تشرّفنا بكم! يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم، تم استلام بياناتكم وسنتواصل معكم قريباً لتأكيد الموعد.» ولا تطلب الرقم مجدداً.`;
   }
+  if (sessionState.hasContact) {
+    return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية — قاعدة حديدية لا تُكسر]:\n- العميل سبق أن زوّدنا برقم جواله / وسيلة تواصله مسبقاً وتم تسجيل طلبه وإرساله للفريق بالفعل!\n- ممنوع منعاً باتاً طلب رقم الجوال أو البريد الإلكتروني مرة أخرى!\n- ممنوع منعاً باتاً قول «لا أستطيع رؤية رسائل سابقة» أو الادعاء بعدم وجود رسائل سابقة!\n- أجب على سؤاله الحالي مباشرة وبإيجاز (2 إلى 4 أسطر) مع تذكير لطيف عند الحاجة بأن بياناته مسجّلة لدينا وسنتواصل معه قريباً.`;
+  }
   return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية — قاعدة حديدية لا تُكسر]:\n- العميل لم يكتب رقم جواله ولا بريده الإلكتروني بعد!\n- ممنوع منعاً باتاً قول «سنتواصل معك» أو «تم تسجيل طلبك» أو «تم استلام» أو «شكراً على التواصل» أو إنهاء المحادثة قبل الحصول على الرقم أو البريد الفعلي.\n- إذا كتب العميل «واتساب» أو «جوال» أو «اتصال» أو «إيميل» بدون الرقم/العنوان نفسه، اطلب منه مباشرة وبأسلوب لطيف كتابة رقم الواتساب (مثال: 05XXXXXXXX) أو بريده الإلكتروني + اسمه الكريم.\n- اطرح سؤالاً واحداً فقط في كل رد.`;
+}
+
+function applyDuplicatePhoneAskGuard(reply, sessionState, lastUserText) {
+  if (!sessionState || !sessionState.hasContact) return reply;
+  const txt = String(reply || "");
+  const claimsNoMemory = /لا\s*أستطيع\s*رؤية|لا\s*أرى\s*(?:أي\s*)?رسائل\s*سابقة|لا\s*أتذكر|ليس\s*لدي\s*(?:سجل|وصول)|فقدت\s*المحادثة/i.test(txt);
+  const reAsksPattern = /(?:اكتب|أعد\s*كتابة|إعادة\s*كتابة|زوّدنا|أرسل|أعطني|يرجى\s*(?:إعادة|كتابة|تزويدنا)|تكرماً\s*اكتب|ممكن\s*تكتب)[^\n]{0,35}(?:رقم|جوال|هاتف|واتس|بريد|إيميل)/i;
+  const reAsksPhone = reAsksPattern.test(txt);
+  const userRemindedContact = /(?:كتبت|أرسلت|عطيتك|أعطيتك|سبق).*?(?:جوال|رقم|هاتف|واتس|بريد)/i.test(String(lastUserText || ""));
+
+  if (claimsNoMemory) {
+    return "نعم، رقم جوالك وطلبك مسجّلان لدينا بالفعل وتم إرسالهما للفريق، وسنتواصل معك قريباً بإذن الله لتنسيق الموعد. كيف أقدر أفيدك بأي استفسار إضافي حول الأنظمة؟";
+  }
+  if (reAsksPhone) {
+    const cleanParts = txt
+      .split(/[.!؟\n]+/)
+      .map((s) => s.trim())
+      .filter((s) => s && !reAsksPattern.test(s));
+    const cleanText = cleanParts.join(". ").trim();
+    if (cleanText.length >= 12) {
+      return cleanText + " (بيانات تواصلك مسجّلة لدينا بالفعل وسنتواصل معك قريباً لتنسيق الموعد).";
+    }
+    return "بيانات تواصلك مسجّلة لدينا بالفعل وتم إرسالها للفريق، وسنتواصل معك قريباً لتأكيد الموعد. هل لديك أي استفسار إضافي حول أحد الأنظمة؟";
+  }
+  if (userRemindedContact && !/(?:مسجّل|مسجل|وصل|استلم|لدينا)/i.test(txt)) {
+    return "نعم، رقم جوالك مسجّل لدينا بالفعل وتم إرساله للفريق، وسنتواصل معك قريباً بإذن الله لتنسيق الموعد. هل تود الاستفسار عن أي تفاصيل إضافية؟";
+  }
+  return txt;
 }
 
 function applyPromiseSafetyGuard(reply) {
@@ -175,31 +218,35 @@ function extractAiText(result) {
     .trim();
 }
 
-function fallbackArabicReply(userText) {
+function fallbackArabicReply(userText, sessionState) {
   const t = String(userText || "");
+  const alreadyHasContact = Boolean(sessionState && sessionState.hasContact);
+  const tail = alreadyHasContact
+    ? "بيانات تواصلك مسجّلة لدينا بالفعل وسنتواصل معك قريباً لتأكيد الموعد."
+    : "";
   if (/من\s*انتم|من\s*أنتم|مين\s*انتم|مين\s*أنتم|وش\s*تقدم|تعريف/.test(t)) {
-    return "نحن فريق تطوير حلول رقمية مخصّصة للمنشآت السعودية — نصمّم أنظمة تشغيل ورقابة ومساعدين أذكياء حسب طريقة عمل كل منشأة (محلياً على جهازكم أو سحابياً بجانب نظامكم المحاسبي). كيف نقدر نخدم منشأتكم اليوم؟";
+    return "نحن فريق تطوير حلول رقمية مخصّصة للمنشآت السعودية — نصمّم أنظمة تشغيل ورقابة ومساعدين أذكياء حسب طريقة عمل كل منشأة (محلياً على جهازكم أو سحابياً بجانب نظامكم المحاسبي). " + (alreadyHasContact ? tail : "كيف نقدر نخدم منشأتكم اليوم؟");
   }
   if (/^(?:اهلين|أهلين|هلا|مرحبا|مرحباً|السلام|سلام)/.test(t.trim())) {
-    return "يا هلا وحياكم الله! كيف أقدر أساعدكم اليوم؟ تقدر تسألني عن أي نظام (المشاريع، الذمم، الالتزامات، الرواتب، أو المساعد الذكي) أو نرتّب زيارة سريعة لمنشأتكم.";
+    return "يا هلا وحياكم الله! كيف أقدر أساعدكم اليوم؟ " + (alreadyHasContact ? tail : "تقدر تسألني عن أي نظام (المشاريع، الذمم، الالتزامات، الرواتب، أو المساعد الذكي) أو نرتّب زيارة سريعة لمنشأتكم.");
   }
   if (/سعر|تكلف|كم|مدة|باقة/.test(t)) {
-    return "تُحدَّد التكلفة ومدة التنفيذ بدقة حسب حجم العمليات والخصائص المطلوبة في منشأتكم (محلياً على الجهاز أو سحابياً). يسعدنا ترتيب معاينة أو زيارة سريعة لتقديم عرض واضح — في أي مدينة تقع منشأتكم؟";
+    return "تُحدَّد التكلفة ومدة التنفيذ بدقة حسب حجم العمليات والخصائص المطلوبة في منشأتكم (محلياً على الجهاز أو سحابياً). " + (alreadyHasContact ? tail : "يسعدنا ترتيب معاينة أو زيارة سريعة لتقديم عرض واضح — في أي مدينة تقع منشأتكم؟");
   }
   if (/مساعد|شات|بوت|واتس/.test(t)) {
-    return "نعم، نركّب مثل هذا المساعد الذكي على موقعكم أو واتساب منشأتكم الرسمي، مدرّباً على خدماتكم فقط للرد على العملاء وتنسيق الزيارات 24/7. في أي مدينة منشأتكم لتنسيق عرض عملي؟";
+    return "نعم، نركّب مثل هذا المساعد الذكي على موقعكم أو واتساب منشأتكم الرسمي، مدرّباً على خدماتكم فقط للرد على العملاء وتنسيق الزيارات 24/7. " + (alreadyHasContact ? tail : "في أي مدينة منشأتكم لتنسيق عرض عملي؟");
   }
   if (/مستخلص|مشروع|مقاول|محجوز|ضمان/.test(t)) {
-    return "أنسب خيار لكم هو نموذج «المشاريع والمستخلصات»: يكشف نزيف التكلفة مبكراً ويصدر مستخلصات تراكمية مع محجوز الضمان وطباعة PDF بشعار منشأتكم. هل تودون تنسيق زيارة سريعة لعرضه باسم منشأتكم؟";
+    return "أنسب خيار لكم هو نموذج «المشاريع والمستخلصات»: يكشف نزيف التكلفة مبكراً ويصدر مستخلصات تراكمية مع محجوز الضمان وطباعة PDF بشعار منشأتكم. " + (alreadyHasContact ? tail : "هل تودون تنسيق زيارة سريعة لعرضه باسم منشأتكم؟");
   }
   if (/ذمم|متأخر|تحصيل|سيول|فواتير|دفع/.test(t)) {
-    return "ننصحكم باستعراض نموذج «الذمم والسيولة النقدية» لكشف المتأخرات فوق 60 و90 يوماً وتوقّع فجوة السيولة لـ 30 يوماً مع كشف حساب موحّد ورسائل واتساب. في أي مدينة منشأتكم لنرتّب لكم زيارة قصيرة؟";
+    return "ننصحكم باستعراض نموذج «الذمم والسيولة النقدية» لكشف المتأخرات فوق 60 و90 يوماً وتوقّع فجوة السيولة لـ 30 يوماً مع كشف حساب موحّد ورسائل واتساب. " + (alreadyHasContact ? tail : "في أي مدينة منشأتكم لنرتّب لكم زيارة قصيرة؟");
   }
   if (/إقام|اقام|رخص|تجديد|غرام|أسطول|اسطول|فحص/.test(t)) {
-    return "نموذج «رادار الالتزامات والتجديدات» يجمع مواعيد التراخيص والإقامات والمركبات بالتاريخ الهجري والميلادي وينبّهكم مبكراً لتفادي الغرامات وإيقاف الخدمات. يشرفنا عرض النظام عليكم في زيارة سريعة — في أي مدينة تقع المنشأة؟";
+    return "نموذج «رادار الالتزامات والتجديدات» يجمع مواعيد التراخيص والإقامات والمركبات بالتاريخ الهجري والميلادي وينبّهكم مبكراً لتفادي الغرامات وإيقاف الخدمات. " + (alreadyHasContact ? tail : "يشرفنا عرض النظام عليكم في زيارة سريعة — في أي مدينة تقع المنشأة؟");
   }
-  if (/05\d{8}|@/.test(t.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)))) {
-    return "يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم! تكرماً اضغط زر «تأكيد إرسال بياناتي» الظاهر أدناه ليصلنا الطلب فوراً ونؤكد معكم الموعد.";
+  if (alreadyHasContact || /05\d{8}|@/.test(t.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)))) {
+    return "بيانات تواصلك مسجّلة لدينا بالفعل وتم إرسالها للفريق، وسنتواصل معك قريباً لتأكيد موعد الزيارة بإذن الله. هل لديك أي استفسار إضافي؟";
   }
   return "حياكم الله! نطوّر حلول تشغيل ورقابة مخصّصة تعمل بجانب نظامكم المحاسبي (قيود / دفترة / وافق) على الجهاز أو السحابة. أخبرني بأكثر عملية تستهلك وقتكم وفي أي مدينة تقع منشأتكم لنرشّح لكم الحل الأنسب أو ننسّق زيارة سريعة.";
 }
@@ -244,23 +291,28 @@ async function handleAiChat(request, env) {
     }
 
     const incoming = Array.isArray(body && body.messages) ? body.messages : [];
-    const cleanMessages = incoming
-      .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-      .slice(-8)
-      .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }));
+    const ctx = (body && typeof body.sessionContext === "object" && body.sessionContext) ? body.sessionContext : {};
+    const clientContactSubmitted = Boolean(ctx.contactSubmitted);
+    const clientCity = typeof ctx.city === "string" ? ctx.city.trim().slice(0, 40) : "";
 
-    const lastUser = [...cleanMessages].reverse().find((m) => m.role === "user");
+    const allCleanMessages = incoming
+      .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+      .slice(-20)
+      .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }));
+    const llmMessages = allCleanMessages.slice(-14);
+
+    const lastUser = [...allCleanMessages].reverse().find((m) => m.role === "user");
     if (!lastUser) {
       return jsonResponse({ ok: false, message: "يرجى كتابة رسالة." }, 400);
     }
 
-    const sessionState = detectSessionState(cleanMessages);
+    const sessionState = detectSessionState(allCleanMessages, clientContactSubmitted, clientCity);
     const systemPrompt = buildSystemPrompt(sessionState);
 
     if (env && env.AI && typeof env.AI.run === "function") {
       const promptMessages = [
         { role: "system", content: systemPrompt },
-        ...cleanMessages
+        ...llmMessages
       ];
       for (const model of AI_MODELS) {
         try {
@@ -271,7 +323,11 @@ async function handleAiChat(request, env) {
           });
           let reply = extractAiText(aiRes);
           if (reply && reply.length >= 8) {
-            reply = applyPromiseSafetyGuard(applyContactSafetyGuard(reply, sessionState));
+            reply = applyDuplicatePhoneAskGuard(
+              applyPromiseSafetyGuard(applyContactSafetyGuard(reply, sessionState)),
+              sessionState,
+              lastUser.content
+            );
             const showBookingCard = !sessionState.hasContact && (
               sessionState.intentBooking || /رقم|جوال|05|واتساب|بريد|إيميل|بطاقة/.test(reply)
             );
@@ -298,7 +354,11 @@ async function handleAiChat(request, env) {
       console.warn(JSON.stringify({ event: "ai_binding_missing" }));
     }
 
-    const fallbackReply = applyPromiseSafetyGuard(applyContactSafetyGuard(fallbackArabicReply(lastUser.content), sessionState));
+    const fallbackReply = applyDuplicatePhoneAskGuard(
+      applyPromiseSafetyGuard(applyContactSafetyGuard(fallbackArabicReply(lastUser.content, sessionState), sessionState)),
+      sessionState,
+      lastUser.content
+    );
     return jsonResponse({
       ok: true,
       reply: fallbackReply,

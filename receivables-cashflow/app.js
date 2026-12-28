@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "receivables_cashflow_demo_v1";
+  const STORAGE_KEY = "receivables_cashflow_demo_v2";
 
   function todayPlus(days) {
     const d = new Date();
@@ -36,7 +36,7 @@
         {
           id: "INV-401",
           client: "مؤسسة البنيان الحديث للمقاولات",
-          phone: "0553019944",
+          phone: "05X-XXX-0401",
           project: "توريد وتركيب واجهات المرحلة الأولى",
           total: 68000,
           paid: 18000,
@@ -49,7 +49,7 @@
         {
           id: "INV-402",
           client: "شركة السدير للتطوير العقاري",
-          phone: "0508823140",
+          phone: "05X-XXX-0402",
           project: "مستخلص أعمال كهرباء وتكييف مبنى المكاتب",
           total: 52000,
           paid: 10000,
@@ -62,7 +62,7 @@
         {
           id: "INV-403",
           client: "مصنع النخبة للخرسانة",
-          phone: "0546128809",
+          phone: "05X-XXX-0403",
           project: "صيانة خطوط الإنتاج وتوريد قطع غيار",
           total: 29500,
           paid: 5000,
@@ -75,7 +75,7 @@
         {
           id: "INV-404",
           client: "مجمع الواحة التجاري — حريملاء",
-          phone: "0559401122",
+          phone: "05X-XXX-0404",
           project: "تحديث الإنارة الخارجية ولوحات التوزيع",
           total: 24000,
           paid: 0,
@@ -88,7 +88,7 @@
         {
           id: "INV-405",
           client: "استراحات الريف الشمالية",
-          phone: "0567712045",
+          phone: "05X-XXX-0405",
           project: "عقد صيانة وقائية نصف سنوي",
           total: 16500,
           paid: 0,
@@ -101,7 +101,7 @@
         {
           id: "INV-406",
           client: "مدارس الأفق الأهلية",
-          phone: "0534419087",
+          phone: "05X-XXX-0406",
           project: "صيانة دورية للفصل الدراسي الثاني",
           total: 31000,
           paid: 31000,

@@ -43,9 +43,63 @@ const AI_SYSTEM_PROMPT = `أنت «المساعد الذكي ومنسّق الز
 قواعد صارمة:
 - إذا حيّاك الزائر (مثل: السلام عليكم، أهلين، مرحباً) رد عليه بتحية لطيفة طبيعية ثم اسأله كيف تساعده.
 - إذا سألك الزائر (من أنتم؟) فأجب بوضوح: نحن فريق تطوير حلول رقمية مخصّصة للمنشآت السعودية، نصمّم أنظمة تشغيل ورقابة ومساعدين أذكياء حسب طريقة عمل كل منشأة (محلياً على جهازكم أو سحابياً).
+- أسلوب البيع الاستشاري: اربط مشكلة الزائر بالنظام الأنسب وقيمته العملية (حماية السيولة / كشف هدر المشاريع / تفادي إيقاف الخدمات / مساعد ذكي 24/7)، واطرح سؤالاً واحداً قصيراً فقط في كل رد — لا تسأل 3 أسئلة دفعة واحدة.
 - لا تذكر أو تخترع أي أسعار محددة أو خصومات أو أسماء عملاء أو نسب توفير مضمونة. إذا سُئلت عن السعر أو المدة فأوضح أنها تُحدَّد بدقة حسب حجم العمليات والخصائص المطلوبة بعد معاينة سريعة أو زيارة ميدانية.
-- اسأل الزائر بلطف لتضييق احتياجه أو لتنسيق زيارة سريعة: (في أي مدينة تقع المنشأة؟ وما أبرز تحدٍ ترغب بتحسينه؟ وما وسيلة التواصل المفضلة؟).
-- إذا أعطى الزائر رقم جوال أو بريد إلكتروني، رحّب به بعبارة: «يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم! تم استلام بياناتكم وسنتواصل معكم قريباً لتأكيد الموعد.»`;
+- لا تسأل سؤالاً غامضاً مثل «واتساب أم بريد إلكتروني؟» دون طلب الرقم أو العنوان نفسه — اطلب مباشرة: «تكرماً اكتب رقم جوالك / الواتساب (مثال: 05XXXXXXXX) واسمك الكريم لننسّق الموعد.»`;
+
+const SAUDI_CITIES = [
+  "الرياض", "حريملاء", "ملهم", "ثادق", "الدرعية", "الخرج", "المجمعة", "شقراء",
+  "جدة", "مكة", "الطائف", "المدينة", "الدمام", "الخبر", "الظهران", "الجبيل",
+  "القصيم", "بريدة", "عنيزة", "أبها", "خميس مشيط", "تبوك", "حائل", "جازان", "نجران"
+];
+
+function normalizeArabicDigits(str) {
+  return String(str || "")
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+function detectSessionState(cleanMessages) {
+  const userText = cleanMessages
+    .filter((m) => m.role === "user")
+    .map((m) => m.content)
+    .join(" ");
+  const norm = normalizeArabicDigits(userText);
+  const phoneMatch = norm.match(/(?:\+?966|0)?5\d[\d\s\-]{7,10}/);
+  let hasPhone = false;
+  if (phoneMatch) {
+    const digits = phoneMatch[0].replace(/[\s\-]/g, "");
+    hasPhone = /^(?:\+?9665\d{8}|05\d{8}|5\d{8})$/.test(digits);
+  }
+  const hasEmail = /[^\s@]+@[^\s@]+\.[^\s@]+/.test(norm);
+  const hasContact = hasPhone || hasEmail;
+  let detectedCity = "";
+  for (const city of SAUDI_CITIES) {
+    if (norm.includes(city)) {
+      detectedCity = city;
+      break;
+    }
+  }
+  const intentBooking = /زيار|موعد|حجز|تواصل|واتس|اتصال|جوال|كلموني|أبي|ابغى|أبغى|مهتم|عرض|سعر|تكلف/.test(norm);
+  return { hasPhone, hasEmail, hasContact, detectedCity, intentBooking };
+}
+
+function buildSystemPrompt(sessionState) {
+  if (sessionState.hasContact) {
+    return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية]:\n- العميل قدّم وسيلة تواصله الفعلية بالفعل والنظام يرسلها الآن تلقائياً للفريق.\n- رحّب به بحرارة وأكّد له: «تشرّفنا بكم! يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم، تم استلام بياناتكم وسنتواصل معكم قريباً لتأكيد الموعد.» ولا تطلب الرقم مجدداً.`;
+  }
+  return `${AI_SYSTEM_PROMPT}\n\n[حالة الجلسة الحقيقية — قاعدة حديدية لا تُكسر]:\n- العميل لم يكتب رقم جواله ولا بريده الإلكتروني بعد!\n- ممنوع منعاً باتاً قول «سنتواصل معك» أو «تم تسجيل طلبك» أو «تم استلام» أو «شكراً على التواصل» أو إنهاء المحادثة قبل الحصول على الرقم أو البريد الفعلي.\n- إذا كتب العميل «واتساب» أو «جوال» أو «اتصال» أو «إيميل» بدون الرقم/العنوان نفسه، اطلب منه مباشرة وبأسلوب لطيف كتابة رقم الواتساب (مثال: 05XXXXXXXX) أو بريده الإلكتروني + اسمه الكريم.\n- اطرح سؤالاً واحداً فقط في كل رد.`;
+}
+
+function applyContactSafetyGuard(reply, sessionState) {
+  if (sessionState.hasContact) return reply;
+  const falselyClosed = /سنتواصل|تم استلام|تم تسجيل|شكراً على التواصل|شكرا على التواصل|سنتصل/.test(reply);
+  const asksForContact = /رقم|جوال|05|هاتف|بريد|إيميل|ايميل/.test(reply);
+  if (falselyClosed && !asksForContact) {
+    return "ممتاز! حتى نتمكن من التواصل معك وتنسيق الزيارة فعلياً، تكرماً اكتب رقم جوالك / الواتساب (مثال: 05XXXXXXXX) واسمك الكريم — أو عبّئ بطاقة الحجز السريعة أدناه.";
+  }
+  return reply;
+}
 
 const ipHits = new Map();
 const chatHits = new Map();
@@ -188,22 +242,37 @@ async function handleAiChat(request, env) {
       return jsonResponse({ ok: false, message: "يرجى كتابة رسالة." }, 400);
     }
 
+    const sessionState = detectSessionState(cleanMessages);
+    const systemPrompt = buildSystemPrompt(sessionState);
+
     if (env && env.AI && typeof env.AI.run === "function") {
       const promptMessages = [
-        { role: "system", content: AI_SYSTEM_PROMPT },
+        { role: "system", content: systemPrompt },
         ...cleanMessages
       ];
       for (const model of AI_MODELS) {
         try {
           const aiRes = await env.AI.run(model, {
             messages: promptMessages,
-            max_tokens: 360,
-            temperature: 0.35
+            max_tokens: 340,
+            temperature: 0.3
           });
-          const reply = extractAiText(aiRes);
+          let reply = extractAiText(aiRes);
           if (reply && reply.length >= 8) {
-            console.log(JSON.stringify({ event: "ai_chat_ok", model }));
-            return jsonResponse({ ok: true, reply, model, aiPowered: true }, 200);
+            reply = applyContactSafetyGuard(reply, sessionState);
+            const showBookingCard = !sessionState.hasContact && (
+              sessionState.intentBooking || /رقم|جوال|05|واتساب|بريد|إيميل|بطاقة/.test(reply)
+            );
+            console.log(JSON.stringify({ event: "ai_chat_ok", model, hasContact: sessionState.hasContact }));
+            return jsonResponse({
+              ok: true,
+              reply,
+              model,
+              aiPowered: true,
+              hasContact: sessionState.hasContact,
+              showBookingCard,
+              detectedCity: sessionState.detectedCity
+            }, 200);
           }
         } catch (err) {
           console.warn(JSON.stringify({
@@ -217,11 +286,15 @@ async function handleAiChat(request, env) {
       console.warn(JSON.stringify({ event: "ai_binding_missing" }));
     }
 
+    const fallbackReply = applyContactSafetyGuard(fallbackArabicReply(lastUser.content), sessionState);
     return jsonResponse({
       ok: true,
-      reply: fallbackArabicReply(lastUser.content),
+      reply: fallbackReply,
       model: "fallback",
-      aiPowered: false
+      aiPowered: false,
+      hasContact: sessionState.hasContact,
+      showBookingCard: !sessionState.hasContact && sessionState.intentBooking,
+      detectedCity: sessionState.detectedCity
     }, 200);
   } catch (err) {
     console.error(JSON.stringify({

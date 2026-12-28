@@ -9,6 +9,7 @@
   let isBusy = false;
   let history = [];
   let sentContacts = new Set();
+  let lastDetectedCity = "";
   let contactCfg = null;
   let launchedAt = Date.now();
 
@@ -48,10 +49,10 @@
       bottom: 80px;
       top: auto;
       z-index: 960;
-      width: 390px;
+      width: 392px;
       max-width: calc(100vw - 20px);
-      height: min(540px, calc(100dvh - 96px));
-      max-height: min(540px, calc(100dvh - 96px));
+      height: min(560px, calc(100dvh - 96px));
+      max-height: min(560px, calc(100dvh - 96px));
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 20px;
@@ -139,17 +140,17 @@
     .ai-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px;
+      padding: 13px;
       background: #f8fafc;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
     .ai-msg {
-      max-width: 88%;
+      max-width: 89%;
       padding: 10px 13px;
       border-radius: 14px;
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       line-height: 1.6;
       white-space: pre-wrap;
       word-wrap: break-word;
@@ -202,6 +203,81 @@
       padding: 1px 7px;
       border-radius: 999px;
     }
+    .ai-book-card {
+      align-self: stretch;
+      background: #ffffff;
+      border: 1.5px solid #0d9488;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.1);
+    }
+    .ai-book-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #0f2942;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ai-book-sub {
+      font-size: 0.72rem;
+      color: #64748b;
+      margin-top: -4px;
+    }
+    .ai-book-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ai-book-field label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .ai-book-field input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: #0f172a;
+      background: #f8fafc;
+      outline: none;
+    }
+    .ai-book-field input[dir="ltr"] { text-align: right; }
+    .ai-book-field input:focus {
+      border-color: #0d9488;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+    }
+    .ai-book-err {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #b91c1c;
+      display: none;
+    }
+    .ai-book-err.show { display: block; }
+    .ai-book-submit {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .ai-book-submit:hover { opacity: 0.94; }
+    .ai-book-submit:disabled { opacity: 0.55; cursor: not-allowed; }
     .ai-chips {
       display: flex;
       flex-wrap: wrap;
@@ -282,7 +358,7 @@
     }
     @media (max-width: 520px) {
       .ai-fab { left: 12px; bottom: 12px; padding: 10px 14px; font-size: 0.82rem; }
-      .ai-drawer { left: 10px; right: 10px; bottom: 66px; width: auto; max-width: none; height: calc(100dvh - 86px); max-height: 540px; border-radius: 18px; }
+      .ai-drawer { left: 10px; right: 10px; bottom: 66px; width: auto; max-width: none; height: calc(100dvh - 86px); max-height: 560px; border-radius: 18px; }
       .ai-head-title { font-size: 0.88rem; }
       .ai-visit-topbtn { padding: 4px 9px; font-size: 0.7rem; }
     }
@@ -368,6 +444,10 @@
     bodyEl.querySelectorAll(".ai-chips").forEach(function (n) { n.remove(); });
   }
 
+  function clearBookingCards() {
+    bodyEl.querySelectorAll(".ai-book-card").forEach(function (n) { n.remove(); });
+  }
+
   function addChips(items) {
     const wrap = el("div", { class: "ai-chips" });
     items.forEach(function (item) {
@@ -382,11 +462,80 @@
     scrollToBottom();
   }
 
+  function addInlineBookingCard(prefillCity) {
+    if (sentContacts.size > 0) return;
+    clearQuickChips();
+    clearBookingCards();
+
+    const cityVal = prefillCity || lastDetectedCity || "";
+    const card = el("form", { class: "ai-book-card", id: "aiQuickBookForm", novalidate: "novalidate" });
+
+    card.appendChild(el("div", { class: "ai-book-title" }, "📅 بطاقة حجز زيارة / تواصل سريع"));
+    card.appendChild(el("div", { class: "ai-book-sub" }, "يصل طلبك مع ملخص المحادثة مباشرة للفريق خلال ثوانٍ"));
+
+    const fName = el("div", { class: "ai-book-field" });
+    fName.appendChild(el("label", { for: "aiBookName" }, "الاسم الكريم"));
+    const iName = el("input", { id: "aiBookName", type: "text", placeholder: "مثال: خالد العتيبي" });
+    fName.appendChild(iName);
+
+    const fContact = el("div", { class: "ai-book-field" });
+    fContact.appendChild(el("label", { for: "aiBookContact" }, "رقم الجوال / الواتساب أو البريد *"));
+    const iContact = el("input", { id: "aiBookContact", type: "tel", dir: "ltr", placeholder: "05XXXXXXXX" });
+    fContact.appendChild(iContact);
+
+    const fCity = el("div", { class: "ai-book-field" });
+    fCity.appendChild(el("label", { for: "aiBookCity" }, "المدينة / موقع المنشأة"));
+    const iCity = el("input", { id: "aiBookCity", type: "text", placeholder: "مثال: الرياض / حريملاء", value: cityVal });
+    fCity.appendChild(iCity);
+
+    const errEl = el("div", { class: "ai-book-err", id: "aiBookErr", role: "alert" });
+    const btn = el("button", { type: "submit", class: "ai-book-submit", id: "aiBookSubmitBtn" }, "تأكيد وإرسال طلب الزيارة");
+
+    iContact.addEventListener("input", function () {
+      errEl.classList.remove("show");
+      errEl.textContent = "";
+    });
+
+    card.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (isBusy) return;
+      const contact = extractContact(iContact.value.trim());
+      if (!contact) {
+        errEl.textContent = "يرجى إدخال رقم جوال سعودي صحيح (مثال: 05XXXXXXXX) أو بريد إلكتروني.";
+        errEl.classList.add("show");
+        iContact.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "جارٍ الإرسال...";
+      const ok = await sendLeadEmail({
+        contact: contact,
+        name: iName.value.trim() || "عميل عبر المساعد الذكي",
+        city: iCity.value.trim() || lastDetectedCity || "غير محدد"
+      });
+      if (ok) {
+        card.remove();
+      } else {
+        btn.disabled = false;
+        btn.textContent = "تأكيد وإرسال طلب الزيارة";
+      }
+    });
+
+    card.appendChild(fName);
+    card.appendChild(fContact);
+    card.appendChild(fCity);
+    card.appendChild(errEl);
+    card.appendChild(btn);
+    bodyEl.appendChild(card);
+    scrollToBottom();
+  }
+
   function showWelcome() {
     if (bodyEl.children.length > 0) return;
     addMessage(
       "bot",
-      "حياكم الله! أنا المساعد الذكي لمنظومة الحلول الرقمية المخصّصة.\n\nاسألني أي سؤال بحرية — أو اكتب رقمك/بريدك مع مدينتك وسأرسل طلب الزيارة فوراً للفريق:"
+      "حياكم الله! أنا المساعد الذكي لمنظومة الحلول الرقمية المخصّصة.\n\nاسألني أي سؤال بحرية عن أنظمتنا أو احجز زيارة سريعة لمنشأتكم:"
     );
     showDefaultChips();
   }
@@ -395,14 +544,24 @@
     addChips([
       { label: "من أنتم وماذا تقدمون؟", onClick: function () { sendAiMessage("من أنتم وماذا تقدمون؟"); } },
       { label: "أبي أعرف أنسب نظام لمنشأتي", onClick: function () { sendAiMessage("أبي أعرف أنسب نظام لمنشأتي"); } },
-      { label: "هل تركّبون مثل هذا المساعد لموقعي أو واتساب؟", onClick: function () { sendAiMessage("هل تركّبون مثل هذا المساعد الذكي لموقعي أو واتساب منشأتي؟"); } },
-      { label: "📅 أرغب بتنسيق زيارة لمنشأتي", primary: true, onClick: function () { sendAiMessage("أرغب بتنسيق زيارة لمنشأتي"); } }
+      { label: "هل تركّبون مثل هذا المساعد لمنشأتي؟", onClick: function () { sendAiMessage("هل تركّبون مثل هذا المساعد الذكي لموقعي أو واتساب منشأتي؟"); } },
+      { label: "📅 حجز زيارة سريعة لمنشأتي", primary: true, onClick: function () { openBookingFlow(); } }
     ]);
   }
 
-  async function autoSendLead(contact) {
-    if (!contact || sentContacts.has(contact)) return;
-    if (Date.now() - launchedAt < 500) return;
+  function openBookingFlow() {
+    if (sentContacts.size > 0) {
+      addMessage("bot", "تم استلام طلبكم مسبقاً وسنتواصل معكم قريباً بإذن الله لتأكيد الموعد.");
+      return;
+    }
+    addMessage("bot", "يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم! عبّئ البيانات البسيطة أدناه أو اكتب رقم جوالك / الواتساب مباشرة في المحادثة:");
+    addInlineBookingCard(lastDetectedCity);
+  }
+
+  async function sendLeadEmail(lead) {
+    const contact = lead.contact;
+    if (!contact || sentContacts.has(contact)) return true;
+    if (Date.now() - launchedAt < 500) return false;
     sentContacts.add(contact);
 
     const transcriptSummary = history.slice(-10).map(function (m) {
@@ -412,14 +571,18 @@
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
     const phoneVal = isEmail ? "التواصل عبر البريد" : contact;
     const emailVal = isEmail ? contact : "";
+    const leadName = lead.name || "عميل عبر المساعد الذكي";
+    const leadCity = lead.city || lastDetectedCity || "غير محدد";
 
     const messageText = [
-      "إشعار فوري: عميل ترك وسيلة تواصله عبر المساعد الذكي في الموقع!",
+      "إشعار فوري: طلب تواصل / زيارة من المساعد الذكي في الموقع!",
+      "• الاسم: " + leadName,
+      "• المدينة / الموقع: " + leadCity,
       "• وسيلة التواصل: " + contact,
-      "• وقت المحادثة: " + new Date().toLocaleString("ar-SA"),
+      "• وقت الطلب: " + new Date().toLocaleString("ar-SA"),
       "",
       "نص المحادثة الأخيرة:",
-      transcriptSummary
+      transcriptSummary || "(حجز مباشر عبر البطاقة)"
     ].join("\n");
 
     try {
@@ -434,8 +597,8 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: "عميل عبر المساعد الذكي",
-            company: "محادثة فورية",
+            name: leadName,
+            company: leadCity,
             phone: phoneVal,
             email: emailVal,
             challenge: messageText,
@@ -447,9 +610,9 @@
       } else {
         const w3Payload = {
           access_key: DEFAULT_WEB3FORMS_KEY,
-          subject: "عميل جديد من المساعد الذكي: " + contact,
+          subject: "عميل جديد من المساعد الذكي — " + leadCity + " (" + contact + ")",
           from_name: "المساعد الذكي ومنسّق الزيارات",
-          name: "عميل عبر المساعد الذكي",
+          name: leadName,
           botcheck: "",
           message: messageText
         };
@@ -464,19 +627,23 @@
       }
 
       if (ok) {
+        clearBookingCards();
+        const cityTxt = (leadCity && leadCity !== "غير محدد") ? " في " + leadCity : "";
         addMessage(
           "bot",
-          "✅ تم استلام وسيلة تواصلك (" + contact + ") وإرسال ملخص المحادثة للفريق تلقائياً — يشرفنا زيارة منشأتكم والتواصل معكم في أقرب وقت.",
+          "✅ تم استلام طلبك بنجاح (" + contact + ") وإرسال ملخص المحادثة للفريق فوراً — يشرفنا زيارة منشأتكم" + cityTxt + " والتواصل معكم في أقرب وقت يناسبكم.",
           "ok-card"
         );
-      } else {
-        sentContacts.delete(contact);
-        addMessage(
-          "bot",
-          "⚠️ تعذّر إرسال إشعار التواصل تلقائياً الآن. يمكنك إرسال رقمك عبر نموذج التواصل أسفل الصفحة مباشرة.",
-          "warn-card"
-        );
+        return true;
       }
+
+      sentContacts.delete(contact);
+      addMessage(
+        "bot",
+        "⚠️ تعذّر إرسال إشعار التواصل تلقائياً الآن. يمكنك إرسال رقمك عبر نموذج التواصل أسفل الصفحة مباشرة.",
+        "warn-card"
+      );
+      return false;
     } catch (_) {
       sentContacts.delete(contact);
       addMessage(
@@ -484,6 +651,7 @@
         "⚠️ تعذّر إرسال إشعار التواصل تلقائياً الآن. يمكنك إرسال رقمك عبر نموذج التواصل أسفل الصفحة مباشرة.",
         "warn-card"
       );
+      return false;
     }
   }
 
@@ -510,9 +678,13 @@
       const data = await res.json().catch(function () { return {}; });
       typing.remove();
 
+      if (data && data.detectedCity) {
+        lastDetectedCity = data.detectedCity;
+      }
+
       const reply = (data && typeof data.reply === "string" && data.reply.trim())
         ? data.reply.trim()
-        : "يشرفنا مساعدتك وتنسيق زيارة سريعة لمنشأتك! أخبرني بالمدينة وأهم تحدٍ في عملكم.";
+        : "يشرفنا مساعدتك وتنسيق زيارة سريعة لمنشأتك! تكرماً اكتب رقم جوالك / الواتساب (مثال: 05XXXXXXXX).";
       const badge = (data && data.aiPowered) ? "رد ذكي مباشر • Workers AI" : "";
 
       history.push({ role: "assistant", content: reply });
@@ -520,20 +692,24 @@
       addMessage("bot", reply, "", badge);
 
       if (foundContact) {
-        await autoSendLead(foundContact);
-      } else {
+        await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
+      } else if (data && data.showBookingCard && sentContacts.size === 0) {
+        addInlineBookingCard(lastDetectedCity);
+      } else if (sentContacts.size === 0) {
         addChips([
-          { label: "📅 نسّق زيارة لمنشأتي", primary: true, onClick: function () { sendAiMessage("أرغب بتنسيق زيارة لمنشأتي"); } }
+          { label: "📅 حجز زيارة سريعة لمنشأتي", primary: true, onClick: openBookingFlow }
         ]);
       }
     } catch (_) {
       typing.remove();
       addMessage(
         "bot",
-        "تعذّر الاتصال بالمساعد لحظياً. يمكنك كتابة رقم جوالك أو بريدك هنا وسنرسله للفريق مباشرة، أو استخدام النموذج أسفل الصفحة."
+        "تعذّر الاتصال بالمساعد لحظياً. يمكنك كتابة رقم جوالك أو تعبئة البطاقة السريعة أدناه لننسّق زيارتك مباشرة."
       );
       if (foundContact) {
-        await autoSendLead(foundContact);
+        await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
+      } else if (sentContacts.size === 0) {
+        addInlineBookingCard(lastDetectedCity);
       }
     } finally {
       isBusy = false;
@@ -580,7 +756,7 @@
     const actions = el("div", { class: "ai-head-actions" });
     const visitBtn = el("button", { type: "button", class: "ai-visit-topbtn" }, "📅 حجز زيارة");
     visitBtn.addEventListener("click", function () {
-      if (!isBusy) sendAiMessage("أرغب بتنسيق زيارة لمنشأتي");
+      if (!isBusy) openBookingFlow();
     });
     const closeBtn = el("button", { type: "button", class: "ai-close", "aria-label": "إغلاق" }, "×");
     closeBtn.addEventListener("click", closeAssistant);
@@ -597,7 +773,7 @@
       class: "ai-input",
       id: "aiChatInput",
       rows: "1",
-      placeholder: "اكتب سؤالك هنا...",
+      placeholder: "اكتب سؤالك أو رقم الواتساب...",
       "aria-label": "رسالتك للمساعد الذكي"
     });
     inputEl.addEventListener("keydown", function (e) {
@@ -639,7 +815,7 @@
     drawerEl.classList.add("open");
     showWelcome();
     if (mode === "visit" && !isBusy) {
-      sendAiMessage("أرغب بتنسيق زيارة لمنشأتي");
+      openBookingFlow();
     } else {
       setTimeout(function () { if (inputEl) inputEl.focus(); }, 100);
     }

@@ -429,7 +429,7 @@
     const over60 = open.filter((r) => overdueDays(r) > 60).reduce((s, r) => s + remaining(r), 0);
     const over60Pct = totalPending ? Math.round((over60 / totalPending) * 100) : 0;
 
-    const startingCash = Math.max(0, Number(state.startingCash || 0));
+    const startingCash = Number(state.startingCash || 0);
     const expectedIn30 = open.filter((r) => r.expectedIn30).reduce((s, r) => s + remaining(r), 0);
     const out30 = state.obligations
       .filter((o) => !o.paid && daysBetweenToday(o.dueDate) >= -30)
@@ -941,7 +941,8 @@
   });
 
   document.getElementById("startingCashInput").addEventListener("input", (e) => {
-    state.startingCash = Math.max(0, Number(e.target.value || 0));
+    const parsed = Number(e.target.value);
+    state.startingCash = Number.isFinite(parsed) ? parsed : 0;
     saveState();
     renderDashboard();
     renderObligations();
@@ -1098,15 +1099,14 @@
       const o = state.obligations.find((x) => x.id === toggleObBtn.dataset.toggleObPaid);
       if (o) {
         if (!o.paid) {
-          const prevCash = Math.max(0, Number(state.startingCash || 0));
-          const delta = Math.min(prevCash, Number(o.amount || 0));
+          const delta = Number(o.amount || 0);
           o.cashDelta = delta;
           o.paid = true;
-          state.startingCash = Math.max(0, prevCash - delta);
+          state.startingCash = Number(state.startingCash || 0) - delta;
           showToast(`تم سداد الالتزام ${o.id} وخصم ${fmtSAR(delta)} من الرصيد البنكي`);
         } else {
           o.paid = false;
-          state.startingCash = Math.max(0, Number(state.startingCash || 0) + Number(o.cashDelta || 0));
+          state.startingCash = Number(state.startingCash || 0) + Number(o.cashDelta || 0);
           o.cashDelta = 0;
           showToast(`تمت إعادة الالتزام ${o.id} إلى مستحق واسترجاع الرصيد`);
         }

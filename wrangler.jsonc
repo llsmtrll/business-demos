@@ -1,8 +1,11 @@
 {
   "name": "business-demos",
   "main": "src/worker.js",
-  "compatibility_date": "2026-12-27",
+  "compatibility_date": "2026-12-28",
   "keep_vars": true,
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

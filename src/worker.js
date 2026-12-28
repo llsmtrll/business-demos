@@ -13,11 +13,40 @@ const JSON_HEADERS = {
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 5;
+const CHAT_RATE_LIMIT_MAX = 20;
 const MAX_BODY_BYTES = 16384;
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const TURNSTILE_ACTION = "contact";
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1"]);
+const AI_MODELS = [
+  "@cf/google/gemma-3-12b-it",
+  "@cf/meta/llama-4-scout-17b-16e-instruct",
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+];
+const AI_SYSTEM_PROMPT = `أنت «المساعد الذكي ومنسّق الزيارات» لبوابة الحلول الرقمية المخصّصة للمنشآت السعودية.
+تحدث بلغة عربية واضحة، ودودة، مهنية، ومختصرة جداً (2 إلى 4 أسطر كحد أقصى) تناسب أصحاب الشركات والمؤسسات في السعودية.
+
+معرفتك الحصرية (لا تخترع أي معلومات خارجها):
+1. المشاريع والمستخلصات: رقابة تكلفة المشاريع، مقارنة الصرف بنسبة الإنجاز، المستخلصات التراكمية (سابق + حالي) لمالك المشروع ومقاول الباطن، محجوز الضمان وموعد فكّه، وتوقيت ضريبة القيمة المضافة.
+2. الذمم والسيولة النقدية: أعمار الذمم (60+/90+)، وعود السداد المكسورة، كشف حساب عميل موحّد، سجل دفعات مؤرّخ، وتوقع صافي السيولة لـ 30 يوماً.
+3. رادار الالتزامات والتجديدات: متابعة الإقامات ورخص العمل والبلدية والدفاع المدني واستمارات المركبات بالتاريخ الهجري (أم القرى) والميلادي، وتنبيهات خطر إيقاف الخدمات وميزانية التجديدات.
+4. شؤون الموظفين والرواتب: حساب الإضافي وفق المادة 107، شرائح التأمينات 2024–2028، أقساط السلف، والعُهد.
+5. التسعير وحماية هامش الربح: عروض أسعار PDF تخفي التكلفة الداخلية، وتنبيه عند انخفاض الهامش.
+6. إدارة التشغيل والصيانة: أوامر العمل وتوزيعها على الفنيين وعقود الصيانة الوقائية الدورية.
+7. المساعد الذكي التفاعلي (منتج جديد): نركّب مثل هذا المساعد على موقع المنشأة الإلكتروني أو واتساب الرسمي، مدرّباً على خدمات المنشأة فقط للرد 24/7 وتجميع طلبات العملاء وتنسيق الزيارات.
+
+حقائق ثابتة:
+- تعمل الحلول بالتكامل بجانب الأنظمة المحاسبية المعتمدة مثل (قيود / دفترة / وافق) لسد فجوات التشغيل والمتابعة.
+- تُصمّم مخصّصة لكل منشأة (تعمل محلياً على جهاز المنشأة أو سحابياً) بملكية كاملة وبدون اشتراكات شهرية لكل مستخدم.
+- تدعم تصدير ملفات Excel أصلية (.xlsx) باللغة العربية وطباعة تقارير PDF مع شعار وبيانات المنشأة.
+
+قواعد صارمة:
+- لا تذكر أو تخترع أي أسعار محددة أو خصومات أو أسماء عملاء أو نسب توفير مضمونة. إذا سُئلت عن السعر أو المدة فأوضح أنها تُحدَّد بدقة حسب حجم العمليات والخصائص المطلوبة بعد معاينة سريعة أو زيارة ميدانية.
+- اسأل الزائر بلطف لتضييق احتياجه أو لتنسيق زيارة سريعة: (في أي مدينة تقع المنشأة؟ وما أبرز تحدٍ ترغب بتحسينه؟ وما وسيلة التواصل المفضلة؟).
+- إذا أعطى الزائر رقم جوال أو بريد إلكتروني أو طلب زيارة، رحّب به بعبارة: «يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم» واطلب منه الضغط على زر تأكيد إرسال البيانات الظاهر في المحادثة لإيصال الطلب فوراً.`;
+
 const ipHits = new Map();
+const chatHits = new Map();
 
 function withSecurityHeaders(response) {
   const headers = new Headers(response.headers);
@@ -35,25 +64,169 @@ function jsonResponse(body, status) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
 }
 
-function checkRateLimit(ip) {
+function checkHitLimit(store, ip, maxHits) {
   const now = Date.now();
   const key = ip || "unknown";
-  const prev = ipHits.get(key) || [];
+  const prev = store.get(key) || [];
   const recent = prev.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT_MAX) {
-    ipHits.set(key, recent);
+  if (recent.length >= maxHits) {
+    store.set(key, recent);
     return false;
   }
   recent.push(now);
-  ipHits.set(key, recent);
-  if (ipHits.size > 500) {
-    for (const [k, arr] of ipHits.entries()) {
+  store.set(key, recent);
+  if (store.size > 500) {
+    for (const [k, arr] of store.entries()) {
       const alive = arr.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
-      if (!alive.length) ipHits.delete(k);
-      else ipHits.set(k, alive);
+      if (!alive.length) store.delete(k);
+      else store.set(k, alive);
     }
   }
   return true;
+}
+
+function checkRateLimit(ip) {
+  return checkHitLimit(ipHits, ip, RATE_LIMIT_MAX);
+}
+
+function checkChatRateLimit(ip) {
+  return checkHitLimit(chatHits, ip, CHAT_RATE_LIMIT_MAX);
+}
+
+function extractAiText(result) {
+  let text = "";
+  if (result && typeof result.response === "string") {
+    text = result.response;
+  } else if (result && Array.isArray(result.choices) && result.choices[0] && result.choices[0].message && typeof result.choices[0].message.content === "string") {
+    text = result.choices[0].message.content;
+  } else if (typeof result === "string") {
+    text = result;
+  }
+  return String(text || "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim();
+}
+
+function fallbackArabicReply(userText) {
+  const t = String(userText || "");
+  if (/سعر|تكلف|كم|مدة|باقة/.test(t)) {
+    return "تُحدَّد التكلفة ومدة التنفيذ بدقة حسب حجم العمليات والخصائص المطلوبة في منشأتكم (محلياً على الجهاز أو سحابياً). يسعدنا ترتيب معاينة أو زيارة سريعة لتقديم عرض واضح — في أي مدينة تقع منشأتكم؟";
+  }
+  if (/مساعد|شات|بوت|واتس/.test(t)) {
+    return "نعم، نركّب مثل هذا المساعد الذكي على موقعكم أو واتساب منشأتكم الرسمي، مدرّباً على خدماتكم فقط للرد على العملاء وتنسيق الزيارات 24/7. في أي مدينة منشأتكم لتنسيق عرض عملي؟";
+  }
+  if (/مستخلص|مشروع|مقاول|محجوز|ضمان/.test(t)) {
+    return "أنسب خيار لكم هو نموذج «المشاريع والمستخلصات»: يكشف نزيف التكلفة مبكراً ويصدر مستخلصات تراكمية مع محجوز الضمان وطباعة PDF بشعار منشأتكم. هل تودون تنسيق زيارة سريعة لعرضه باسم منشأتكم؟";
+  }
+  if (/ذمم|متأخر|تحصيل|سيول|فواتير|دفع/.test(t)) {
+    return "ننصحكم باستعراض نموذج «الذمم والسيولة النقدية» لكشف المتأخرات فوق 60 و90 يوماً وتوقّع فجوة السيولة لـ 30 يوماً مع كشف حساب موحّد ورسائل واتساب. في أي مدينة منشأتكم لنرتّب لكم زيارة قصيرة؟";
+  }
+  if (/إقام|اقام|رخص|تجديد|غرام|أسطول|اسطول|فحص/.test(t)) {
+    return "نموذج «رادار الالتزامات والتجديدات» يجمع مواعيد التراخيص والإقامات والمركبات بالتاريخ الهجري والميلادي وينبّهكم مبكراً لتفادي الغرامات وإيقاف الخدمات. يشرفنا عرض النظام عليكم في زيارة سريعة — في أي مدينة تقع المنشأة؟";
+  }
+  if (/05\d{8}|@/.test(t.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)))) {
+    return "يشرفنا زيارة منشأتكم في أقرب وقت يناسبكم! تكرماً اضغط زر «تأكيد إرسال بياناتي» الظاهر أدناه ليصلنا الطلب فوراً ونؤكد معكم الموعد.";
+  }
+  return "حياكم الله! نطوّر حلول تشغيل ورقابة مخصّصة تعمل بجانب نظامكم المحاسبي (قيود / دفترة / وافق) على الجهاز أو السحابة. أخبرني بأكثر عملية تستهلك وقتكم وفي أي مدينة تقع منشأتكم لنرشّح لكم الحل الأنسب أو ننسّق زيارة سريعة.";
+}
+
+async function handleAiChat(request, env) {
+  if (request.method !== "POST") {
+    return jsonResponse({ ok: false, message: "طريقة الطلب غير مدعومة." }, 405);
+  }
+  if (!isAllowedOrigin(request)) {
+    return jsonResponse({ ok: false, message: "مصدر الطلب غير مصرّح به." }, 403);
+  }
+  const rawIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "";
+  const clientIp = rawIp.split(",")[0].trim();
+  if (!checkChatRateLimit(clientIp)) {
+    return jsonResponse({
+      ok: true,
+      aiPowered: false,
+      model: "rate_limited",
+      reply: "وصلنا عدد كبير من الرسائل خلال وقت قصير. يمكنك استخدام زر «تنسيق زيارة» مباشرة أو المحاولة بعد دقائق."
+    }, 200);
+  }
+
+  try {
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      return jsonResponse({ ok: false, message: "صيغة الطلب غير مدعومة." }, 400);
+    }
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_BODY_BYTES) {
+      return jsonResponse({ ok: false, message: "حجم البيانات أكبر من الحد المسموح." }, 413);
+    }
+    const rawBody = await request.text();
+    if (rawBody.length > MAX_BODY_BYTES) {
+      return jsonResponse({ ok: false, message: "حجم البيانات أكبر من الحد المسموح." }, 413);
+    }
+
+    let body;
+    try {
+      body = JSON.parse(rawBody);
+    } catch (_) {
+      return jsonResponse({ ok: false, message: "صيغة البيانات غير صالحة." }, 400);
+    }
+
+    const incoming = Array.isArray(body && body.messages) ? body.messages : [];
+    const cleanMessages = incoming
+      .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }));
+
+    const lastUser = [...cleanMessages].reverse().find((m) => m.role === "user");
+    if (!lastUser) {
+      return jsonResponse({ ok: false, message: "يرجى كتابة رسالة." }, 400);
+    }
+
+    if (env && env.AI && typeof env.AI.run === "function") {
+      const promptMessages = [
+        { role: "system", content: AI_SYSTEM_PROMPT },
+        ...cleanMessages
+      ];
+      for (const model of AI_MODELS) {
+        try {
+          const aiRes = await env.AI.run(model, {
+            messages: promptMessages,
+            max_tokens: 360,
+            temperature: 0.35
+          });
+          const reply = extractAiText(aiRes);
+          if (reply && reply.length >= 8) {
+            console.log(JSON.stringify({ event: "ai_chat_ok", model }));
+            return jsonResponse({ ok: true, reply, model, aiPowered: true }, 200);
+          }
+        } catch (err) {
+          console.warn(JSON.stringify({
+            event: "ai_model_failed",
+            model,
+            error: err instanceof Error ? err.message : String(err)
+          }));
+        }
+      }
+    } else {
+      console.warn(JSON.stringify({ event: "ai_binding_missing" }));
+    }
+
+    return jsonResponse({
+      ok: true,
+      reply: fallbackArabicReply(lastUser.content),
+      model: "fallback",
+      aiPowered: false
+    }, 200);
+  } catch (err) {
+    console.error(JSON.stringify({
+      event: "ai_chat_error",
+      error: err instanceof Error ? err.message : String(err)
+    }));
+    return jsonResponse({
+      ok: true,
+      reply: fallbackArabicReply(""),
+      model: "fallback",
+      aiPowered: false
+    }, 200);
+  }
 }
 
 function isAllowedOrigin(request) {
@@ -394,6 +567,9 @@ async function handleContact(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/chat") {
+      return handleAiChat(request, env);
+    }
     if (url.pathname === "/api/contact-config") {
       return handleContactConfig(request, env);
     }

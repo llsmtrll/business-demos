@@ -842,10 +842,10 @@
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <div class="eyebrow">مطوّر حلول تشغيلية ورقابية • المملكة العربية السعودية</div>
+        <div class="eyebrow">حلول تشغيل رقمية وتمكين بالذكاء الاصطناعي • المملكة العربية السعودية</div>
         <h1>حلول تشغيل رقمية مخصصة، تنظم أعمال منشأتك وتمنحك رؤية أوضح</h1>
         <p class="hero-sub">
-          أصمّم وأطوّر لمنشأتك أدوات رقابة تشغيلية ومالية تعمل بجانب نظامك المحاسبي المعتمد، لتقليل الهدر وتسريع القرار — محلياً على جهازك أو سحابياً.
+          أساعد المنشآت على تنظيم عملياتها اليومية والرقابة المالية بجانب نظامها المحاسبي المعتمد، وتمكينها من الاستفادة العملية من الذكاء الاصطناعي وحلوله — وهذه نماذج وأمثلة حيّة يمكن تخصيصها محلياً على جهازك أو سحابياً.
         </p>
         <div class="hero-actions">
           <a class="btn btn-pine" href="#solutions">
@@ -903,7 +903,7 @@
             <span class="sec-num">01</span>
             <span>الحلول الثلاثة الرئيسية</span>
           </h2>
-          <p class="sec-sub">أكثر الأنظمة طلباً لمؤسسات المقاولات والتشغيل — جميع اللقطات حقيقية من النماذج التفاعلية وببيانات افتراضية</p>
+          <p class="sec-sub">أمثلة عملية لأكثر الأنظمة طلباً للمنشآت — تُفصَّل وفق طريقة عملك، وجميع اللقطات حقيقية وببيانات افتراضية</p>
         </div>
 
         <!-- Flagship 1 -->
@@ -1046,6 +1046,12 @@
             <span class="dir-desc">توزيع أوامر العمل على الفنيين، متابعة حالات الإنجاز، وجدولة عقود الصيانة الدورية.</span>
             <span class="dir-action">معاينة النموذج ←</span>
           </a>
+          <a class="dir-row" href="#contact" id="openAiRowBtn">
+            <span class="dir-num">07</span>
+            <span class="dir-name">تمكين المنشآت بحلول الذكاء الاصطناعي</span>
+            <span class="dir-desc">مساعد ذكي لموقعك أو واتساب منشأتك للرد على العملاء وتنسيق الزيارات، وأدوات أتمتة وتلخيص الملفات والتقارير.</span>
+            <span class="dir-action">جرّب المساعد الحي ←</span>
+          </a>
         </div>
       </div>
     </section>
@@ -1070,7 +1076,7 @@
           <div class="method-col">
             <div class="method-num">02</div>
             <h4>نموذج أولي ببياناتك</h4>
-            <p>أطوّر لك نموذجاً عملياً مخصّصاً لطبيعة منشأتك لتجربته وتقييم مخرجاته قبل الاعتماد النهائي.</p>
+            <p>أطوّر لك نموذجاً أولياً مخصّصاً لطبيعة منشأتك خلال وقت قياسي بالاستفادة من أحدث أدوات التطوير الذكية، لتجربته ومراجعة دقة حساباته قبل الاعتماد النهائي.</p>
           </div>
           <div class="method-col">
             <div class="method-num">03</div>
@@ -1481,6 +1487,15 @@
       if (visitCardBtn) {
         visitCardBtn.addEventListener("click", function () {
           if (typeof window.openAiAssistant === "function") window.openAiAssistant("visit");
+        });
+      }
+      const aiRowBtn = document.getElementById("openAiRowBtn");
+      if (aiRowBtn) {
+        aiRowBtn.addEventListener("click", function (e) {
+          if (typeof window.openAiAssistant === "function") {
+            e.preventDefault();
+            window.openAiAssistant("chat");
+          }
         });
       }
     })();

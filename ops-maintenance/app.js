@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "ops_maintenance_demo_v3";
+  const STORAGE_KEY = "ops_maintenance_demo_v4";
 
   function todayPlus(days) {
     const d = new Date();
@@ -11,6 +11,26 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function addDaysFromMax(dateStr, days) {
+    const base = new Date(dateStr + "T00:00:00");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const ref = base < today ? new Date(today.getTime()) : new Date(base.getTime());
+    ref.setDate(ref.getDate() + Number(days || 90));
+    const y = ref.getFullYear();
+    const m = String(ref.getMonth() + 1).padStart(2, "0");
+    const day = String(ref.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function intervalLabel(days) {
+    const d = Number(days || 90);
+    if (d <= 31) return "شهرياً";
+    if (d <= 95) return "ربع سنوياً";
+    if (d <= 185) return "نصف سنوياً";
+    return "سنوياً";
   }
 
   function nextSequentialId(prefix, list, floor) {
@@ -138,6 +158,7 @@
           location: "الرياض - حي الياسمين",
           scope: "صيانة 20 وحدة تكييف + كهرباء (زيارة كل 3 أشهر)",
           value: 14500,
+          intervalDays: 90,
           nextVisit: todayPlus(4),
           endDate: todayPlus(22)
         },
@@ -148,6 +169,7 @@
           location: "حريملاء - حي الشمال",
           scope: "صيانة وقائية شهرية للتكييف والمسابح والإنارة",
           value: 9600,
+          intervalDays: 30,
           nextVisit: todayPlus(9),
           endDate: todayPlus(135)
         },
@@ -156,8 +178,9 @@
           client: "مجمع الواحة السكني",
           phone: "05X-XXX-0203",
           location: "الرياض - حي حطين",
-          scope: "سباكة ومضخات وخزانات + طوارئ 24 ساعة",
+          scope: "سباكة ومضخات وخزانات + طوارئ شهرية",
           value: 18000,
+          intervalDays: 30,
           nextVisit: todayPlus(-2),
           endDate: todayPlus(70)
         },
@@ -166,8 +189,9 @@
           client: "نزل الوادي التراثي",
           phone: "05X-XXX-0205",
           location: "ملهم - طريق القصيم",
-          scope: "صيانة شاملة موسمية للغرف والحديقة",
+          scope: "صيانة شاملة نصف سنوية للغرف والحديقة",
           value: 11200,
+          intervalDays: 180,
           nextVisit: todayPlus(19),
           endDate: todayPlus(15)
         }
@@ -178,10 +202,27 @@
   let state = loadState();
   let activePrintOrderId = null;
 
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2900);
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.technicians) && Array.isArray(parsed.orders) && Array.isArray(parsed.contracts)) {
+          parsed.contracts.forEach((c) => {
+            if (!c.intervalDays) c.intervalDays = 90;
+          });
+          return parsed;
+        }
+      }
     } catch (_) {}
     const seed = getSeedData();
     saveState(seed);
@@ -191,10 +232,41 @@
   function saveState(data = state) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) {
+      showToast("تنبيه: تعذّر حفظ التغييرات محلياً في المتصفح (قد تكون الذاكرة ممتلئة).");
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  const csvCell = (v) => {
+    let s = String(v == null ? "" : v);
+    if (/^[\t\r\n ]*[=+\-@]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
+  function arCount(n, s1, s2, p3, p11) {
+    const abs = Math.abs(Math.round(Number(n || 0)));
+    if (abs === 1) return s1;
+    if (abs === 2) return s2;
+    if (abs >= 3 && abs <= 10) return `${abs} ${p3}`;
+    return `${abs} ${p11}`;
   }
 
   const fmtSAR = (n) => `${Number(n || 0).toLocaleString("en-US")} ر.س`;
+  const fmtSARHtml = (n) => {
+    const v = Number(n || 0);
+    const sign = v < 0 ? "-" : "";
+    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
+  };
+  const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
   const techName = (id) => (state.technicians.find((t) => t.id === id) || { name: "غير محدد" }).name;
   const daysUntil = (dateStr) => {
     const target = new Date(dateStr + "T00:00:00");
@@ -212,22 +284,6 @@
   function priorityBadge(p) {
     const map = { "عاجل": "b-urgent", "مرتفع": "b-high", "عادي": "b-normal" };
     return `<span class="badge ${map[p] || "b-normal"}">${escapeHtml(p)}</span>`;
-  }
-
-  function escapeHtml(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
   /* Navigation */
@@ -266,7 +322,9 @@
     const urgent = state.orders.filter((o) => o.priority === "عاجل" && o.status !== "مكتمل").length;
     const completed = state.orders.filter((o) => o.status === "مكتمل").length;
     const completedRevenue = state.orders.filter((o) => o.status === "مكتمل").reduce((s, o) => s + Number(o.amount || 0), 0);
-    const pendingCash = state.orders.filter((o) => o.payment !== "مدفوع").reduce((s, o) => s + Number(o.amount || 0), 0);
+    const pendingCash = state.orders
+      .filter((o) => (o.status === "مكتمل" || o.status === "قيد التنفيذ") && o.payment !== "مدفوع")
+      .reduce((s, o) => s + Number(o.amount || 0), 0);
     const rate = total ? Math.round((completed / total) * 100) : 0;
 
     document.getElementById("kpiGrid").innerHTML = `
@@ -274,7 +332,7 @@
         <div>
           <div class="kpi-label">إجمالي أوامر العمل</div>
           <div class="kpi-value num">${total}</div>
-          <div class="kpi-note">منها ${open} مفتوح • ${overdue} متأخر عن الموعد</div>
+          <div class="kpi-note">${open} مفتوح • ${overdue} متأخر عن الموعد</div>
         </div>
         <div class="kpi-icon ic-blue"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
       </div>
@@ -282,23 +340,23 @@
         <div>
           <div class="kpi-label">بلاغات عاجلة مفتوحة</div>
           <div class="kpi-value num">${urgent}</div>
-          <div class="kpi-note">${overdue > 0 ? `إضافة إلى ${overdue} أمر متأخر عن الموعد` : "لا توجد أوامر متأخرة حالياً"}</div>
+          <div class="kpi-note">${overdue > 0 ? `إضافة إلى ${arCount(overdue, "أمر متأخر", "أمرين متأخرين", "أوامر متأخرة", "أمراً متأخراً")}` : "لا توجد أوامر متأخرة حالياً"}</div>
         </div>
         <div class="kpi-icon ic-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
       </div>
       <div class="kpi-card">
         <div>
           <div class="kpi-label">قيمة الأعمال المكتملة</div>
-          <div class="kpi-value num">${fmtSAR(completedRevenue)}</div>
-          <div class="kpi-note">نسبة الإنجاز: ${rate}%</div>
+          <div class="kpi-value num">${fmtSARHtml(completedRevenue)}</div>
+          <div class="kpi-note">نسبة الإنجاز: ${ltrHtml(rate + "%")}</div>
         </div>
         <div class="kpi-icon ic-green"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
       </div>
       <div class="kpi-card">
         <div>
           <div class="kpi-label">مستحقات بانتظار التحصيل</div>
-          <div class="kpi-value num">${fmtSAR(pendingCash)}</div>
-          <div class="kpi-note">أوامر لم تُسدّد بالكامل</div>
+          <div class="kpi-value num">${fmtSARHtml(pendingCash)}</div>
+          <div class="kpi-note">أوامر مكتملة وجارية بانتظار التحصيل</div>
         </div>
         <div class="kpi-icon ic-amber"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
       </div>
@@ -316,7 +374,7 @@
       const pct = total ? Math.round((cnt / total) * 100) : 0;
       return `
         <div class="bar-row">
-          <div class="bar-meta"><span>${st.key}</span><span class="num"><strong>${cnt}</strong> (${pct}%)</span></div>
+          <div class="bar-meta"><span>${st.key}</span><span class="num"><strong>${cnt}</strong> (${ltrHtml(pct + "%")})</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${st.color}"></div></div>
         </div>`;
     }).join("");
@@ -331,10 +389,10 @@
           cls: vd < 0 ? "danger" : "warn",
           title: `زيارة دورية: ${c.client}`,
           sub: vd < 0
-            ? `متأخرة منذ ${Math.abs(vd)} يوم (${c.nextVisit})`
+            ? `متأخرة منذ ${arCount(Math.abs(vd), "يوم واحد", "يومين", "أيام", "يوماً")} (${c.nextVisit})`
             : vd === 0
               ? `موعدها اليوم (${c.nextVisit})`
-              : `موعدها بعد ${vd} يوم (${c.nextVisit})`,
+              : `موعدها بعد ${arCount(vd, "يوم واحد", "يومين", "أيام", "يوماً")} (${c.nextVisit})`,
           contractId: c.id
         });
       }
@@ -346,7 +404,7 @@
             ? `انتهى العقد (${c.endDate})`
             : ed === 0
               ? `ينتهي اليوم — قيمة العقد ${fmtSAR(c.value)}`
-              : `ينتهي خلال ${ed} يوم — قيمة العقد ${fmtSAR(c.value)}`,
+              : `ينتهي خلال ${arCount(ed, "يوم واحد", "يومين", "أيام", "يوماً")} — قيمة العقد ${fmtSAR(c.value)}`,
           contractId: null
         });
       }
@@ -359,7 +417,7 @@
             <div class="cell-title">${escapeHtml(a.title)}</div>
             <div class="cell-sub">${escapeHtml(a.sub)}</div>
           </div>
-          ${a.contractId ? `<button class="btn btn-secondary btn-sm" data-spawn-contract="${a.contractId}">إنشاء أمر</button>` : `<span class="badge b-high">تجديد</span>`}
+          ${a.contractId ? `<button class="btn btn-secondary btn-sm" data-spawn-contract="${escapeHtml(a.contractId)}">إنشاء أمر</button>` : `<span class="badge b-high">تجديد</span>`}
         </div>`).join("")
       : `<div class="empty-state">لا توجد تنبيهات عاجلة حالياً.</div>`;
 
@@ -376,13 +434,13 @@
     document.getElementById("recentOrdersBody").innerHTML = recent.length
       ? recent.map((o) => `
         <tr>
-          <td class="num cell-title">${escapeHtml(o.id)}</td>
+          <td class="num cell-title">${ltrHtml(o.id)}</td>
           <td><div class="cell-title">${escapeHtml(o.client)}</div><div class="cell-sub">${escapeHtml(o.location)}</div></td>
           <td>${escapeHtml(o.category)}</td>
           <td>${escapeHtml(techName(o.techId))}</td>
           <td>${priorityBadge(o.priority)}</td>
           <td>${statusBadge(o.status)}${isOverdue(o) ? `<span class="badge b-urgent" style="margin-right:4px">متأخر</span>` : ""}</td>
-          <td class="num">${fmtSAR(o.amount)}</td>
+          <td class="num">${fmtSARHtml(o.amount)}</td>
         </tr>`).join("")
       : `<tr><td colspan="7" class="empty-state">ممتاز! لا توجد أوامر عمل مفتوحة حالياً.</td></tr>`;
   }
@@ -412,7 +470,7 @@
     document.getElementById("ordersTableBody").innerHTML = list.length
       ? list.map((o) => `
         <tr>
-          <td class="num cell-title">${escapeHtml(o.id)}</td>
+          <td class="num cell-title">${ltrHtml(o.id)}</td>
           <td>
             <div class="cell-title">${escapeHtml(o.client)}</div>
             <div class="cell-sub">${escapeHtml(o.location)}</div>
@@ -423,24 +481,24 @@
           </td>
           <td>${escapeHtml(techName(o.techId))}</td>
           <td class="num">
-            <div>${escapeHtml(o.date)}</div>
+            <div>${ltrHtml(o.date)}</div>
             ${isOverdue(o) ? `<span class="badge b-urgent" style="margin-top:4px">متأخر</span>` : ""}
           </td>
           <td>${priorityBadge(o.priority)}</td>
           <td>
-            <select class="select" style="padding:4px 8px;font-size:0.8rem" data-quick-status="${o.id}">
+            <select class="select" style="padding:4px 8px;font-size:0.8rem" data-quick-status="${escapeHtml(o.id)}">
               ${["جديد", "قيد التنفيذ", "مؤجل", "مكتمل"].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
             </select>
           </td>
           <td>
-            <div class="num cell-title">${fmtSAR(o.amount)}</div>
+            <div class="num cell-title">${fmtSARHtml(o.amount)}</div>
             <div class="cell-sub">${escapeHtml(o.payment)}</div>
           </td>
           <td>
             <div style="display:flex;gap:5px;flex-wrap:nowrap">
-              <button class="btn btn-secondary btn-sm" data-print="${o.id}" title="طباعة / واتساب">تقرير</button>
-              <button class="btn btn-secondary btn-sm" data-edit="${o.id}" title="تعديل">تعديل</button>
-              <button class="btn btn-danger btn-sm" data-delete="${o.id}" title="حذف">&times;</button>
+              <button class="btn btn-secondary btn-sm" data-print="${escapeHtml(o.id)}" title="طباعة / واتساب">تقرير</button>
+              <button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(o.id)}" title="تعديل">تعديل</button>
+              <button class="btn btn-danger btn-sm" data-delete="${escapeHtml(o.id)}" title="حذف">&times;</button>
             </div>
           </td>
         </tr>`).join("")
@@ -455,12 +513,15 @@
       const rev = all.filter((o) => o.status === "مكتمل").reduce((s, o) => s + Number(o.amount || 0), 0);
       return `
         <div class="entity-card">
-          <div class="entity-head">
-            <div class="avatar">${escapeHtml(t.name.slice(0, 1))}</div>
-            <div>
-              <div class="cell-title">${escapeHtml(t.name)}</div>
-              <div class="entity-meta">${escapeHtml(t.specialty)} • <span class="num" dir="ltr">${escapeHtml(t.phone)}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div class="entity-head">
+              <div class="avatar">${escapeHtml(t.name.slice(0, 1))}</div>
+              <div>
+                <div class="cell-title">${escapeHtml(t.name)}</div>
+                <div class="entity-meta">${escapeHtml(t.specialty)} • ${ltrHtml(t.phone || "—")}</div>
+              </div>
             </div>
+            <button class="btn btn-danger btn-sm" data-del-tech="${escapeHtml(t.id)}" title="حذف الفني">&times;</button>
           </div>
           <div class="mini-stats">
             <div><strong class="num">${active}</strong><span>نشطة</span></div>
@@ -476,7 +537,7 @@
       const pct = Math.round((count / maxOrders) * 100);
       return `
         <div class="bar-row">
-          <div class="bar-meta"><span>${escapeHtml(t.name)} (${escapeHtml(t.specialty)})</span><span class="num"><strong>${count}</strong> أوامر</span></div>
+          <div class="bar-meta"><span>${escapeHtml(t.name)} (${escapeHtml(t.specialty)})</span><span class="num"><strong>${arCount(count, "أمر واحد", "أمران", "أوامر", "أمراً")}</strong></span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#0d9488"></div></div>
         </div>`;
     }).join("");
@@ -496,7 +557,7 @@
         : ed === 0
           ? `<span class="badge b-urgent">ينتهي اليوم</span>`
           : ed <= 30
-            ? `<span class="badge b-urgent">ينتهي خلال ${ed} يوم</span>`
+            ? `<span class="badge b-urgent">ينتهي خلال ${arCount(ed, "يوم واحد", "يومين", "أيام", "يوماً")}</span>`
             : `<span class="badge b-normal">ساري</span>`;
       return `
         <div class="entity-card">
@@ -505,18 +566,18 @@
               <div class="cell-title">${escapeHtml(c.client)}</div>
               <div class="entity-meta">${escapeHtml(c.location)}</div>
             </div>
-            <span class="num cell-sub">${escapeHtml(c.id)}</span>
+            <span class="num cell-sub">${ltrHtml(c.id)}</span>
           </div>
           <p style="font-size:0.86rem;color:#334155">${escapeHtml(c.scope)}</p>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">${visitBadge}${endBadge}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">${visitBadge}${endBadge}<span class="badge b-neutral">كل ${intervalLabel(c.intervalDays)}</span></div>
           <div style="font-size:0.82rem;color:var(--muted);display:grid;gap:3px">
-            <div>الزيارة القادمة: <strong class="num" style="color:var(--navy)">${escapeHtml(c.nextVisit)}</strong></div>
-            <div>انتهاء العقد: <strong class="num" style="color:var(--navy)">${escapeHtml(c.endDate)}</strong></div>
-            <div>القيمة السنوية: <strong class="num" style="color:var(--navy)">${fmtSAR(c.value)}</strong></div>
+            <div>الزيارة القادمة: <strong class="num" style="color:var(--navy)">${ltrHtml(c.nextVisit)}</strong></div>
+            <div>انتهاء العقد: <strong class="num" style="color:var(--navy)">${ltrHtml(c.endDate)}</strong></div>
+            <div>القيمة السنوية: <strong class="num" style="color:var(--navy)">${fmtSARHtml(c.value)}</strong></div>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
-            <button class="btn btn-primary btn-sm" style="flex:1" data-spawn-contract="${c.id}">تحويل الزيارة لأمر عمل</button>
-            <button class="btn btn-danger btn-sm" data-del-contract="${c.id}" title="حذف العقد">&times;</button>
+            <button class="btn btn-primary btn-sm" style="flex:1" data-spawn-contract="${escapeHtml(c.id)}">تحويل الزيارة لأمر عمل</button>
+            <button class="btn btn-danger btn-sm" data-del-contract="${escapeHtml(c.id)}" title="حذف العقد">&times;</button>
           </div>
         </div>`;
     }).join("");
@@ -524,7 +585,7 @@
 
   function populateTechSelect() {
     document.getElementById("woTech").innerHTML = state.technicians
-      .map((t) => `<option value="${t.id}">${escapeHtml(t.name)} — ${escapeHtml(t.specialty)}</option>`)
+      .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} — ${escapeHtml(t.specialty)}</option>`)
       .join("");
   }
 
@@ -543,6 +604,9 @@
   function closeModal(id) {
     const el = document.getElementById(id);
     el.classList.remove("open", "print-active");
+    if (!document.querySelector(".modal-backdrop.print-active")) {
+      document.body.classList.remove("has-print-modal");
+    }
   }
 
   function openOrderModal(order = null) {
@@ -553,7 +617,7 @@
     document.getElementById("woPhone").value = order ? order.phone : "";
     document.getElementById("woLocation").value = order ? order.location : "";
     document.getElementById("woCategory").value = order ? order.category : "تكييف وتبريد";
-    document.getElementById("woTech").value = order ? order.techId : state.technicians[0].id;
+    document.getElementById("woTech").value = order ? order.techId : (state.technicians[0] ? state.technicians[0].id : "");
     document.getElementById("woDate").value = order ? order.date : todayPlus(0);
     document.getElementById("woPriority").value = order ? order.priority : "عادي";
     document.getElementById("woStatus").value = order ? order.status : "جديد";
@@ -575,19 +639,19 @@
             <p style="font-size:0.84rem;color:var(--muted)">أمر عمل وتكليف صيانة ميدانية (نموذج تجريبي)</p>
           </div>
           <div style="text-align:left">
-            <div class="num" style="font-size:1.1rem;font-weight:700;color:var(--navy)">${escapeHtml(o.id)}</div>
-            <div class="num" style="font-size:0.82rem;color:var(--muted)">التاريخ: ${escapeHtml(o.date)}</div>
+            <div class="num" style="font-size:1.1rem;font-weight:700;color:var(--navy)">${ltrHtml(o.id)}</div>
+            <div class="num" style="font-size:0.82rem;color:var(--muted)">التاريخ: ${ltrHtml(o.date)}</div>
           </div>
         </div>
         <div class="print-grid">
           <div class="print-row"><strong>العميل:</strong><span>${escapeHtml(o.client)}</span></div>
-          <div class="print-row"><strong>الجوال:</strong><span class="num" dir="ltr">${escapeHtml(o.phone || "—")}</span></div>
+          <div class="print-row"><strong>الجوال:</strong><span class="num">${ltrHtml(o.phone || "—")}</span></div>
           <div class="print-row"><strong>الموقع:</strong><span>${escapeHtml(o.location)}</span></div>
           <div class="print-row"><strong>نوع الخدمة:</strong><span>${escapeHtml(o.category)}</span></div>
           <div class="print-row"><strong>الفني المكلف:</strong><span>${escapeHtml(techName(o.techId))}</span></div>
           <div class="print-row"><strong>الأولوية:</strong><span>${escapeHtml(o.priority)}</span></div>
           <div class="print-row"><strong>الحالة:</strong><span>${escapeHtml(o.status)}</span></div>
-          <div class="print-row"><strong>المبلغ / السداد:</strong><span class="num">${fmtSAR(o.amount)} (${escapeHtml(o.payment)})</span></div>
+          <div class="print-row"><strong>المبلغ / السداد:</strong><span class="num">${fmtSARHtml(o.amount)} (${escapeHtml(o.payment)})</span></div>
         </div>
         <div>
           <strong style="color:var(--navy);font-size:0.9rem;display:block;margin-bottom:6px">وصف العطل والمهام المطلوبة:</strong>
@@ -598,13 +662,15 @@
           <div>توقيع العميل بالاستلام:<div class="sig-line"></div></div>
         </div>
       </div>`;
+    document.body.classList.add("has-print-modal");
     document.getElementById("printModal").classList.add("open", "print-active");
   }
 
   function spawnOrderFromContract(contractId) {
     const c = state.contracts.find((x) => x.id === contractId);
     if (!c) return;
-    const defaultTech = (state.technicians.find((t) => t.id === "t4") || state.technicians[0]).id;
+    const defaultTech = (state.technicians.find((t) => t.id === "t4") || state.technicians[0] || { id: "" }).id;
+    const interval = Number(c.intervalDays || 90);
     const wo = {
       id: nextSequentialId("WO", state.orders, 1047),
       client: c.client,
@@ -620,10 +686,10 @@
       notes: `زيارة صيانة دورية ضمن العقد ${c.id} — ${c.scope}`
     };
     state.orders.unshift(wo);
-    c.nextVisit = todayPlus(90);
+    c.nextVisit = addDaysFromMax(c.nextVisit, interval);
     saveState();
     renderAll();
-    showToast(`تم إنشاء أمر العمل ${wo.id} وجدولة الزيارة التالية بعد 90 يوماً`);
+    showToast(`تم إنشاء أمر العمل ${wo.id} وجدولة الزيارة التالية بعد ${arCount(interval, "يوم واحد", "يومين", "أيام", "يوماً")}`);
     switchView("orders");
   }
 
@@ -633,9 +699,7 @@
       o.id, o.client, o.phone, o.location, o.category, techName(o.techId),
       o.date, o.priority, o.status, o.amount, o.payment, o.notes
     ]);
-    const csv = "\uFEFF" + [headers, ...rows]
-      .map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(","))
-      .join("\r\n");
+    const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -659,6 +723,7 @@
   document.getElementById("newOrderBtn").addEventListener("click", () => openOrderModal(null));
   document.getElementById("newContractBtn").addEventListener("click", () => {
     document.getElementById("contractForm").reset();
+    document.getElementById("ctInterval").value = "90";
     document.getElementById("ctNextVisit").value = todayPlus(30);
     document.getElementById("ctEndDate").value = todayPlus(365);
     openModal("contractModal");
@@ -683,6 +748,20 @@
     document.getElementById(id).addEventListener("change", renderOrders);
   });
 
+  document.getElementById("techForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("techNameInput").value.trim();
+    const specialty = document.getElementById("techSpecInput").value.trim();
+    const phone = document.getElementById("techPhoneInput").value.trim();
+    if (!name || !specialty) return;
+    const t = { id: "t" + Date.now(), name, specialty, phone: phone || "05X-XXX-XXXX" };
+    state.technicians.push(t);
+    e.target.reset();
+    saveState();
+    renderAll();
+    showToast(`تمت إضافة الفني «${t.name}» بنجاح`);
+  });
+
   document.getElementById("orderForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const existingId = document.getElementById("woId").value;
@@ -696,7 +775,7 @@
       date: document.getElementById("woDate").value,
       priority: document.getElementById("woPriority").value,
       status: document.getElementById("woStatus").value,
-      amount: Number(document.getElementById("woAmount").value || 0),
+      amount: Math.max(0, Number(document.getElementById("woAmount").value || 0)),
       payment: document.getElementById("woPayment").value,
       notes: document.getElementById("woNotes").value.trim()
     };
@@ -721,7 +800,8 @@
       phone: document.getElementById("ctPhone").value.trim(),
       location: document.getElementById("ctLocation").value.trim(),
       scope: document.getElementById("ctScope").value.trim(),
-      value: Number(document.getElementById("ctValue").value || 0),
+      value: Math.max(0, Number(document.getElementById("ctValue").value || 0)),
+      intervalDays: Number(document.getElementById("ctInterval").value || 90),
       nextVisit: document.getElementById("ctNextVisit").value,
       endDate: document.getElementById("ctEndDate").value
     };
@@ -769,6 +849,21 @@
       saveState();
       renderAll();
       showToast(`تم حذف أمر العمل ${id}`);
+      return;
+    }
+    const delTechBtn = e.target.closest("[data-del-tech]");
+    if (delTechBtn) {
+      const tid = delTechBtn.dataset.delTech;
+      const openCnt = state.orders.filter((o) => o.techId === tid && o.status !== "مكتمل").length;
+      if (openCnt > 0) {
+        showToast(`لا يمكن حذف الفني لوجود ${arCount(openCnt, "أمر عمل مفتوح", "أمري عمل مفتوحين", "أوامر عمل مفتوحة", "أمر عمل مفتوح")} مسندة إليه.`);
+        return;
+      }
+      if (!window.confirm(`هل أنت متأكد من حذف الفني ${techName(tid)}؟`)) return;
+      state.technicians = state.technicians.filter((t) => t.id !== tid);
+      saveState();
+      renderAll();
+      showToast("تم حذف الفني");
       return;
     }
     const delCtBtn = e.target.closest("[data-del-contract]");

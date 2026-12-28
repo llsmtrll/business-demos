@@ -29,7 +29,9 @@ body {
   line-height: 1.55;
 }
 button, input, select, textarea { font-family: inherit; font-size: inherit; }
-.num { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.ltr-val { direction: ltr; unicode-bidi: isolate; display: inline-block; white-space: nowrap; }
+.money-val { display: inline-block; white-space: nowrap; unicode-bidi: isolate; }
 
 .app-shell {
   display: grid;
@@ -153,7 +155,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 .kpi-card {
@@ -165,7 +167,7 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
   display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
 }
 .kpi-label { font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
-.kpi-value { font-size: 1.48rem; font-weight: 700; color: var(--navy); line-height: 1.2; }
+.kpi-value { font-size: clamp(1.12rem, 1.45vw, 1.4rem); font-weight: 700; color: var(--navy); line-height: 1.2; }
 .kpi-note { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
 .kpi-note.danger { color: var(--red); font-weight: 600; }
 .kpi-note.good { color: var(--emerald); font-weight: 600; }
@@ -249,11 +251,12 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+table { width: 100%; border-collapse: collapse; min-width: 680px; }
 th, td {
-  padding: 11px 13px; text-align: right;
-  border-bottom: 1px solid #edf2f7; font-size: 0.86rem; vertical-align: middle;
+  padding: 10px 11px; text-align: right;
+  border-bottom: 1px solid #edf2f7; font-size: 0.85rem; vertical-align: middle;
 }
+td:last-child { white-space: nowrap; }
 th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 0.79rem; white-space: nowrap; }
 tbody tr:hover { background: #f8fbfd; }
 .cell-title { font-weight: 600; color: var(--navy); }
@@ -341,10 +344,16 @@ tbody tr:hover { background: #f8fbfd; }
 
 .sidebar-overlay { display: none; }
 
+@media (max-width: 1180px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1060px) {
   .ob-form-grid { grid-template-columns: 1fr 1fr; }
   .ob-submit { grid-column: 1 / -1; }
   .two-col, .forecast-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .kpi-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 820px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -356,12 +365,17 @@ tbody tr:hover { background: #f8fbfd; }
   .content { padding: 16px 14px 36px; }
   .form-grid, .print-grid, .ob-form-grid { grid-template-columns: 1fr; }
 }
+@page { size: A4; margin: 12mm; }
 @media print {
-  body { background: #fff; }
-  .app-shell, .sidebar, .topbar, .content, .toast, .modal-header, .modal-footer, .sidebar-overlay, .escalation-box { display: none !important; }
-  .modal-backdrop { position: static; background: none; padding: 0; display: block !important; }
-  .modal-backdrop:not(.print-active) { display: none !important; }
-  .modal { box-shadow: none; max-width: 100%; max-height: none; border-radius: 0; }
-  .modal-body { padding: 0; }
-  .print-doc { border: none; padding: 0; }
+  body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sidebar, .topbar-actions, .mobile-menu-btn, .toast, .sidebar-overlay, .modal-header, .modal-footer, .escalation-box { display: none !important; }
+  .app-shell { display: block !important; }
+  body.has-print-modal .app-shell { display: none !important; }
+  body:not(.has-print-modal) .modal-backdrop { display: none !important; }
+  body.has-print-modal .modal-backdrop { position: static; background: none; padding: 0; display: block !important; }
+  body.has-print-modal .modal-backdrop:not(.print-active) { display: none !important; }
+  .modal { box-shadow: none !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
+  .modal-body { padding: 0 !important; overflow: visible !important; }
+  .table-wrap { overflow: visible !important; }
+  .print-doc, .quote-doc { border: none !important; padding: 0 !important; }
 }

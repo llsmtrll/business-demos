@@ -2,7 +2,6 @@
   "name": "business-demos",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-27",
-  "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
   "assets": {
     "directory": ".",

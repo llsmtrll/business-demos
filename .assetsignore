@@ -1,7 +1,8 @@
+.*
 src
 functions
-wrangler.jsonc
-.assetsignore
-README.md
-.git
-.gitignore
+wrangler.*
+package*.json
+*.md
+*.log
+node_modules

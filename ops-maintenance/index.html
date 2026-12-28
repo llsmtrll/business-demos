@@ -182,6 +182,17 @@
 
         <!-- View 3: Technicians -->
         <section class="view" id="view-technicians">
+          <div class="panel">
+            <div class="panel-header"><h3>إضافة فني جديد</h3></div>
+            <div class="panel-body">
+              <form id="techForm" class="filters">
+                <input class="input" id="techNameInput" required placeholder="اسم الفني" style="min-width:170px;flex:1" />
+                <input class="input" id="techSpecInput" required placeholder="التخصص (مثال: تكييف، كهرباء)" style="min-width:170px;flex:1" />
+                <input class="input num" id="techPhoneInput" dir="ltr" placeholder="05X-XXX-XXXX" style="width:165px" />
+                <button type="submit" class="btn btn-primary">+ إضافة فني</button>
+              </form>
+            </div>
+          </div>
           <div class="cards-grid" id="techGrid"></div>
           <div class="panel">
             <div class="panel-header">
@@ -248,7 +259,7 @@
             </div>
             <div class="field">
               <label for="woDate">تاريخ الزيارة *</label>
-              <input class="input num" type="date" id="woDate" required />
+              <input class="input num" type="date" lang="en" dir="ltr" id="woDate" required />
             </div>
             <div class="field">
               <label for="woPriority">الأولوية</label>
@@ -269,7 +280,7 @@
             </div>
             <div class="field">
               <label for="woAmount">المبلغ التقديري (ريال)</label>
-              <input class="input num" type="number" min="0" step="1" id="woAmount" value="0" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="1" id="woAmount" value="0" />
             </div>
             <div class="field">
               <label for="woPayment">حالة السداد</label>
@@ -317,15 +328,24 @@
             </div>
             <div class="field">
               <label for="ctValue">قيمة العقد السنوية (ريال)</label>
-              <input class="input num" type="number" min="0" id="ctValue" required value="12000" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" id="ctValue" required value="12000" />
+            </div>
+            <div class="field">
+              <label for="ctInterval">دورية الزيارات الوقائية</label>
+              <select class="select" id="ctInterval">
+                <option value="30">شهرية (كل 30 يوماً)</option>
+                <option value="90" selected>ربع سنوية (كل 90 يوماً)</option>
+                <option value="180">نصف سنوية (كل 180 يوماً)</option>
+                <option value="365">سنوية (كل 365 يوماً)</option>
+              </select>
             </div>
             <div class="field">
               <label for="ctNextVisit">موعد الصيانة الدورية القادمة *</label>
-              <input class="input num" type="date" id="ctNextVisit" required />
+              <input class="input num" type="date" lang="en" dir="ltr" id="ctNextVisit" required />
             </div>
             <div class="field">
               <label for="ctEndDate">تاريخ انتهاء العقد *</label>
-              <input class="input num" type="date" id="ctEndDate" required />
+              <input class="input num" type="date" lang="en" dir="ltr" id="ctEndDate" required />
             </div>
             <div class="field full">
               <label for="ctScope">نطاق العقد *</label>

@@ -179,7 +179,7 @@
                   </div>
                   <div class="field">
                     <label for="certDate">تاريخ المستخلص *</label>
-                    <input class="input num" type="date" id="certDate" required />
+                    <input class="input num" type="date" lang="en" dir="ltr" id="certDate" required />
                   </div>
                   <div class="field full">
                     <label for="certDesc">نطاق الأعمال المنجزة *</label>
@@ -187,21 +187,28 @@
                   </div>
                   <div class="field">
                     <label for="certWorkValue">قيمة الأعمال الحالية (ر.س) *</label>
-                    <input class="input num" type="number" min="1" step="any" id="certWorkValue" required value="50000" />
+                    <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="certWorkValue" required value="50000" />
                   </div>
                   <div class="field">
                     <label for="certAdvancePct">خصم الدفعة المقدمة (%)</label>
-                    <input class="input num" type="number" min="0" max="50" step="any" id="certAdvancePct" value="10" />
+                    <input class="input num" type="number" lang="en" dir="ltr" min="0" max="50" step="any" id="certAdvancePct" value="10" />
                   </div>
                   <div class="field">
                     <label for="certRetentionPct">محجوز ضمان الأعمال (%)</label>
-                    <input class="input num" type="number" min="0" max="25" step="any" id="certRetentionPct" value="10" />
+                    <input class="input num" type="number" lang="en" dir="ltr" min="0" max="25" step="any" id="certRetentionPct" value="10" />
                   </div>
                   <div class="field">
                     <label for="certVat">ضريبة القيمة المضافة</label>
                     <select class="select" id="certVat">
                       <option value="0.15">نعم — 15%</option>
                       <option value="0">لا — بدون ضريبة</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <label for="certVatMode">طريقة احتساب وعاء الضريبة</label>
+                    <select class="select" id="certVatMode">
+                      <option value="zatca">زاتكا القياسي (الضريبة قبل محجوز الضمان)</option>
+                      <option value="after_retention">اتفاق تعاقدي (الضريبة بعد خصم المحجوز)</option>
                     </select>
                   </div>
                   <div class="field full">
@@ -271,15 +278,15 @@
             </div>
             <div class="field">
               <label for="pjContract">قيمة العقد (ر.س) *</label>
-              <input class="input num" type="number" min="1" step="any" id="pjContract" required />
+              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="pjContract" required />
             </div>
             <div class="field">
               <label for="pjBudget">الميزانية المعتمدة للتكلفة (ر.س) *</label>
-              <input class="input num" type="number" min="1" step="any" id="pjBudget" required />
+              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="pjBudget" required />
             </div>
             <div class="field">
               <label for="pjProgress">نسبة الإنجاز الفعلي (%)</label>
-              <input class="input num" type="number" min="0" max="100" id="pjProgress" value="0" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" max="100" id="pjProgress" value="0" />
             </div>
             <div class="field">
               <label for="pjStatus">الحالة</label>
@@ -329,11 +336,11 @@
           <div class="form-grid">
             <div class="field">
               <label for="exDate">التاريخ *</label>
-              <input class="input num" type="date" id="exDate" required />
+              <input class="input num" type="date" lang="en" dir="ltr" id="exDate" required />
             </div>
             <div class="field">
               <label for="exAmount">المبلغ (ر.س) *</label>
-              <input class="input num" type="number" min="1" step="any" id="exAmount" required />
+              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="exAmount" required />
             </div>
           </div>
         </div>

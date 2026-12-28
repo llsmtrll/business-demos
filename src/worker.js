@@ -1,10 +1,77 @@
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+};
+
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store"
+  "Cache-Control": "no-store",
+  ...SECURITY_HEADERS
 };
+
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX = 5;
+const MAX_BODY_BYTES = 16384;
+const ipHits = new Map();
+
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(k, v);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
 
 function jsonResponse(body, status) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+}
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const key = ip || "unknown";
+  const prev = ipHits.get(key) || [];
+  const recent = prev.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) {
+    ipHits.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  ipHits.set(key, recent);
+  if (ipHits.size > 500) {
+    for (const [k, arr] of ipHits.entries()) {
+      const alive = arr.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+      if (!alive.length) ipHits.delete(k);
+      else ipHits.set(k, alive);
+    }
+  }
+  return true;
+}
+
+function isAllowedOrigin(request) {
+  const reqHost = new URL(request.url).host.toLowerCase();
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      return new URL(origin).host.toLowerCase() === reqHost;
+    } catch (_) {
+      return false;
+    }
+  }
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).host.toLowerCase() === reqHost;
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
 }
 
 async function resolveSecret(val) {
@@ -22,21 +89,20 @@ async function handleContactConfig(request, env) {
   }
 
   try {
-    const web3Key = await resolveSecret(env && env.WEB3FORMS_ACCESS_KEY);
-    if (web3Key) {
-      return jsonResponse({ ok: true, provider: "web3forms", key: web3Key }, 200);
-    }
-
     const formSubmitToken = await resolveSecret(env && env.FORMSUBMIT_TOKEN);
     if (formSubmitToken) {
       return jsonResponse({ ok: true, provider: "server" }, 200);
     }
 
+    const web3Key = await resolveSecret(env && env.WEB3FORMS_ACCESS_KEY);
+    if (web3Key) {
+      return jsonResponse({ ok: true, provider: "web3forms" }, 200);
+    }
+
     console.warn(JSON.stringify({ event: "contact_config_missing" }));
     return jsonResponse({
       ok: false,
-      reason: "missing_key",
-      message: "لم يُعثر على المتغير WEB3FORMS_ACCESS_KEY في Runtime variables and secrets في Cloudflare."
+      message: "خدمة التواصل غير مفعّلة حالياً."
     }, 503);
   } catch (err) {
     console.error(JSON.stringify({
@@ -52,13 +118,42 @@ async function handleContact(request, env) {
     return jsonResponse({ ok: false, message: "طريقة الطلب غير مدعومة." }, 405);
   }
 
+  if (!isAllowedOrigin(request)) {
+    return jsonResponse({ ok: false, message: "مصدر الطلب غير مصرّح به." }, 403);
+  }
+
+  const clientIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "";
+  if (!checkRateLimit(clientIp.split(",")[0].trim())) {
+    return jsonResponse({ ok: false, message: "تم تجاوز الحد المسموح للمحاولات. يرجى الانتظار والمحاولة لاحقاً." }, 429);
+  }
+
   try {
     const contentType = request.headers.get("content-type") || "";
     if (!contentType.includes("application/json")) {
       return jsonResponse({ ok: false, message: "صيغة الطلب غير مدعومة." }, 400);
     }
 
-    const body = await request.json();
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_BODY_BYTES) {
+      return jsonResponse({ ok: false, message: "حجم البيانات المرسلة أكبر من الحد المسموح." }, 413);
+    }
+
+    const rawBody = await request.text();
+    if (rawBody.length > MAX_BODY_BYTES) {
+      return jsonResponse({ ok: false, message: "حجم البيانات المرسلة أكبر من الحد المسموح." }, 413);
+    }
+
+    let body;
+    try {
+      body = JSON.parse(rawBody);
+    } catch (_) {
+      return jsonResponse({ ok: false, message: "صيغة البيانات غير صالحة." }, 400);
+    }
+
+    if (!body || typeof body !== "object") {
+      return jsonResponse({ ok: false, message: "صيغة البيانات غير صالحة." }, 400);
+    }
+
     const honeypot = String(body.website || "").trim();
     if (honeypot) {
       return jsonResponse({ ok: true, message: "تم استلام رسالتك بنجاح، وسنتواصل معك في أقرب وقت." }, 200);
@@ -106,7 +201,8 @@ async function handleContact(request, env) {
           "Content-Type": "application/json",
           "Accept": "application/json"
         },
-        body: JSON.stringify(fsPayload)
+        body: JSON.stringify(fsPayload),
+        signal: AbortSignal.timeout(8000)
       });
 
       if (!res.ok) {
@@ -124,15 +220,13 @@ async function handleContact(request, env) {
     if (web3Key) {
       return jsonResponse({
         ok: false,
-        reason: "use_client_web3forms",
         message: "يرجى تحديث الصفحة وإعادة الإرسال مباشرة."
       }, 409);
     }
 
     return jsonResponse({
       ok: false,
-      reason: "missing_key",
-      message: "لم يُعثر على المتغير WEB3FORMS_ACCESS_KEY في Runtime variables and secrets في Cloudflare."
+      message: "خدمة التواصل غير مفعّلة حالياً."
     }, 503);
   } catch (err) {
     console.error(JSON.stringify({
@@ -152,6 +246,7 @@ export default {
     if (url.pathname === "/api/contact") {
       return handleContact(request, env);
     }
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(assetResponse);
   }
 };

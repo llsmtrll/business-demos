@@ -128,7 +128,8 @@
                   <option value="all">كل الحالات والأعمار</option>
                   <option value="overdue60">متأخرة أكثر من 60 يوماً</option>
                   <option value="broken_promise">وعد سداد مكسور</option>
-                  <option value="0-30">0–30 يوماً (ضمن المهلة)</option>
+                  <option value="current">غير مستحق بعد (حالي)</option>
+                  <option value="1-30">1–30 يوماً (متأخر)</option>
                   <option value="31-60">31–60 يوماً (متأخر)</option>
                   <option value="61-90">61–90 يوماً (مرتفع الخطورة)</option>
                   <option value="90+">+90 يوماً (خطر تعثّر)</option>
@@ -163,6 +164,15 @@
 
         <!-- View 3: 30-Day Obligations -->
         <section class="view" id="view-obligations">
+          <div class="panel">
+            <div class="panel-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+              <div>
+                <strong style="color:var(--navy);font-size:0.95rem">الرصيد النقدي الحالي بالبنك / الصندوق (ر.س)</strong>
+                <div class="cell-sub">يُضاف هذا الرصيد لتوقّعات الـ 30 يوماً لمعرفة الفائض أو العجز الفعلي</div>
+              </div>
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="startingCashInput" value="25000" style="width:180px;text-align:left;font-weight:700" />
+            </div>
+          </div>
           <div class="forecast-grid" id="forecastSummary"></div>
 
           <div class="panel">
@@ -187,11 +197,11 @@
                 </div>
                 <div class="field">
                   <label for="obDueDate">تاريخ الاستحقاق *</label>
-                  <input class="input num" type="date" id="obDueDate" required />
+                  <input class="input num" type="date" lang="en" dir="ltr" id="obDueDate" required />
                 </div>
                 <div class="field">
                   <label for="obAmount">المبلغ (ر.س) *</label>
-                  <input class="input num" type="number" min="1" step="any" id="obAmount" required placeholder="0" />
+                  <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="obAmount" required placeholder="0" />
                 </div>
                 <button type="submit" class="btn btn-primary ob-submit">إضافة الالتزام</button>
               </form>
@@ -209,7 +219,8 @@
                     <th>التصنيف</th>
                     <th>تاريخ الاستحقاق</th>
                     <th>المبلغ</th>
-                    <th>حذف</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
                   </tr>
                 </thead>
                 <tbody id="obligationsTableBody"></tbody>
@@ -246,19 +257,19 @@
             </div>
             <div class="field">
               <label for="rcTotal">إجمالي المطالبة (ر.س) *</label>
-              <input class="input num" type="number" min="1" step="any" id="rcTotal" required />
+              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="rcTotal" required />
             </div>
             <div class="field">
               <label for="rcPaid">المحصّل حتى الآن (ر.س)</label>
-              <input class="input num" type="number" min="0" step="any" id="rcPaid" value="0" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="rcPaid" value="0" />
             </div>
             <div class="field">
               <label for="rcDueDate">تاريخ الاستحقاق *</label>
-              <input class="input num" type="date" id="rcDueDate" required />
+              <input class="input num" type="date" lang="en" dir="ltr" id="rcDueDate" required />
             </div>
             <div class="field">
               <label for="rcPromiseDate">تاريخ وعد السداد (إن وُجد)</label>
-              <input class="input num" type="date" id="rcPromiseDate" />
+              <input class="input num" type="date" lang="en" dir="ltr" id="rcPromiseDate" />
             </div>
             <div class="field">
               <label for="rcExpectedIn30">ضمن المتحصّلات المتوقعة خلال 30 يوماً؟</label>
@@ -304,7 +315,7 @@
           <div class="pay-summary" id="paySummary"></div>
           <div class="field">
             <label for="payAmount">المبلغ المحصّل الآن (ر.س) *</label>
-            <input class="input num" type="number" min="1" step="any" id="payAmount" required />
+            <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="payAmount" required />
           </div>
           <div class="field">
             <label for="payNote">مرجع الحوالة / ملاحظة</label>

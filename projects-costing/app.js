@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "projects_costing_demo_v1";
+  const STORAGE_KEY = "projects_costing_demo_v2";
   const COST_CATS = ["مواد وخامات", "عمالة ويوميات", "مقاولو باطن", "معدات ونقل", "هالك ونثريات"];
 
   function todayPlus(days) {
@@ -33,7 +33,7 @@
       ],
       expenses: [
         { id: "EX-801", projectId: "PRJ-701", category: "مواد وخامات", desc: "دكت ومواسير نحاس وعوازل حرارية", date: todayPlus(-18), amount: 64000 },
-        { id: "EX-802", projectId: "PRJ-701", category: "مقاولو باطن", desc: "دفعة مقاول أعمال الجبس والتأسيس", date: todayPlus(-11), amount: 42000 },
+        { id: "EX-802", projectId: "PRJ-701", category: "مقاولو باطن", desc: "مستخلص PC-903 — أعمال الجبس والتأسيس", date: todayPlus(-11), amount: 37800, certId: "PC-903" },
         { id: "EX-803", projectId: "PRJ-701", category: "عمالة ويوميات", desc: "يوميات عمالة إضافية ومقاولة تركيب", date: todayPlus(-5), amount: 29000 },
         { id: "EX-804", projectId: "PRJ-701", category: "هالك ونثريات", desc: "إعادة تنفيذ جزء من التمديدات ومشتريات عاجلة", date: todayPlus(-2), amount: 14500 },
         { id: "EX-805", projectId: "PRJ-702", category: "مواد وخامات", desc: "قطاعات ألمنيوم وزجاج مزدوج", date: todayPlus(-15), amount: 46000 },
@@ -43,9 +43,9 @@
         { id: "EX-809", projectId: "PRJ-704", category: "مواد وخامات", desc: "أعمال كهرباء وإنارة ودهانات نهائية", date: todayPlus(-24), amount: 69500 }
       ],
       certs: [
-        { id: "PC-901", projectId: "PRJ-701", type: "مستخلص مالك", desc: "المستخلص رقم 1 — تأسيسات التكييف والكهرباء", date: todayPlus(-14), workValue: 95000, advancePct: 10, retentionPct: 10, vatRate: 0.15 },
-        { id: "PC-902", projectId: "PRJ-702", type: "مستخلص مالك", desc: "المستخلص رقم 2 — توريد وتركيب الواجهة الشرقية", date: todayPlus(-6), workValue: 68000, advancePct: 10, retentionPct: 10, vatRate: 0.15 },
-        { id: "PC-903", projectId: "PRJ-701", type: "مستخلص مقاول باطن", desc: "مستخلص أعمال الجبس — المرحلة الأولى", date: todayPlus(-3), workValue: 42000, advancePct: 0, retentionPct: 10, vatRate: 0 }
+        { id: "PC-901", projectId: "PRJ-701", type: "مستخلص مالك", desc: "المستخلص رقم 1 — تأسيسات التكييف والكهرباء", date: todayPlus(-14), workValue: 95000, advancePct: 10, retentionPct: 10, vatRate: 0.15, vatMode: "zatca" },
+        { id: "PC-902", projectId: "PRJ-702", type: "مستخلص مالك", desc: "المستخلص رقم 2 — توريد وتركيب الواجهة الشرقية", date: todayPlus(-6), workValue: 68000, advancePct: 10, retentionPct: 10, vatRate: 0.15, vatMode: "zatca" },
+        { id: "PC-903", projectId: "PRJ-701", type: "مستخلص مقاول باطن", desc: "مستخلص أعمال الجبس — المرحلة الأولى", date: todayPlus(-3), workValue: 42000, advancePct: 0, retentionPct: 10, vatRate: 0, vatMode: "zatca" }
       ]
     };
   }
@@ -53,12 +53,21 @@
   let state = loadState();
   let activeCertId = null;
 
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2900);
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.projects) && Array.isArray(parsed.expenses) && Array.isArray(parsed.certs)) return parsed;
+        if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.expenses) && Array.isArray(parsed.certs)) return parsed;
       }
     } catch (_) {}
     const seed = getSeedData();
@@ -66,12 +75,44 @@
     return seed;
   }
   function saveState(data = state) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {
+      showToast("تنبيه: تعذّر حفظ التغييرات محلياً في المتصفح (قد تكون الذاكرة ممتلئة).");
+    }
+  }
+
+  const escapeHtml = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  const csvCell = (v) => {
+    let s = String(v == null ? "" : v);
+    if (/^[\t\r\n ]*[=+\-@]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
+  function arCount(n, s1, s2, p3, p11) {
+    const abs = Math.abs(Math.round(Number(n || 0)));
+    if (abs === 1) return s1;
+    if (abs === 2) return s2;
+    if (abs >= 3 && abs <= 10) return `${abs} ${p3}`;
+    return `${abs} ${p11}`;
   }
 
   const fmtSAR = (n) => `${Math.round(Number(n || 0)).toLocaleString("en-US")} ر.س`;
   const fmtExact = (n) => `${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س`;
-  const escapeHtml = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const fmtSARHtml = (n) => {
+    const v = Math.round(Number(n || 0));
+    const sign = v < 0 ? "-" : "";
+    return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
+  };
+  const fmtExactHtml = (n) => {
+    const v = Number(n || 0);
+    const sign = v < 0 ? "-" : "";
+    const abs = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `<span class="money-val"><bdi dir="ltr">${sign}${abs}</bdi>&nbsp;ر.س</span>`;
+  };
+  const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
   const projById = (id) => state.projects.find((p) => p.id === id);
 
   function projectSpent(projectId) {
@@ -80,32 +121,56 @@
 
   function projectStats(p) {
     const spent = projectSpent(p.id);
-    const spendPct = p.budget > 0 ? Math.round((spent / p.budget) * 100) : 0;
-    const progress = Number(p.progress || 0);
+    const budget = Math.max(0, Number(p.budget || 0));
+    const contract = Math.max(0, Number(p.contractValue || 0));
+    const spendPct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+    const progress = Math.min(100, Math.max(0, Number(p.progress || 0)));
     const gap = spendPct - progress;
-    const projectedFinal = progress > 0 && p.status !== "مكتمل" ? spent / (progress / 100) : spent;
-    const projectedOverrun = Math.max(0, projectedFinal - p.budget);
-    const projectedProfit = p.contractValue - projectedFinal;
-    const isBleeding = p.status === "نشط" && (gap >= 10 || spent > p.budget);
-    return { spent, spendPct, progress, gap, projectedFinal, projectedOverrun, projectedProfit, isBleeding };
+
+    let projectedFinal = spent;
+    let isBleeding = false;
+
+    if (p.status === "مكتمل") {
+      projectedFinal = spent;
+      isBleeding = false;
+    } else if (progress <= 0) {
+      projectedFinal = Math.max(budget, spent);
+      isBleeding = spent > budget * 0.25;
+    } else if (progress < 15) {
+      projectedFinal = Math.max(spent, budget + Math.max(0, spent - budget * (progress / 100)));
+      isBleeding = spent > budget || gap >= 20;
+    } else {
+      projectedFinal = spent / (progress / 100);
+      isBleeding = gap >= 10 || spent > budget;
+    }
+
+    const projectedOverrun = Math.max(0, projectedFinal - budget);
+    const projectedProfit = contract - projectedFinal;
+    return { spent, spendPct, progress, gap, projectedFinal, projectedOverrun, projectedProfit, isBleeding: p.status === "نشط" && isBleeding };
   }
 
   function calcCert(c) {
-    const work = Number(c.workValue || 0);
-    const adv = work * (Number(c.advancePct || 0) / 100);
-    const ret = work * (Number(c.retentionPct || 0) / 100);
-    const taxable = Math.max(0, work - adv - ret);
-    const vat = taxable * Number(c.vatRate || 0);
-    const net = taxable + vat;
-    return { work, adv, ret, taxable, vat, net };
-  }
+    const work = Math.max(0, Number(c.workValue || 0));
+    const adv = work * (Math.max(0, Number(c.advancePct || 0)) / 100);
+    const ret = work * (Math.max(0, Number(c.retentionPct || 0)) / 100);
+    const vatRate = Math.max(0, Number(c.vatRate || 0));
+    const vatMode = c.vatMode || "zatca";
 
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2700);
+    let taxable = 0;
+    let vat = 0;
+    let net = 0;
+
+    if (vatMode === "after_retention") {
+      taxable = Math.max(0, work - adv - ret);
+      vat = taxable * vatRate;
+      net = taxable + vat;
+    } else {
+      // ZATCA standard: retention is generally a cash holdback, not a reduction in taxable supply
+      taxable = Math.max(0, work - adv);
+      vat = taxable * vatRate;
+      net = Math.max(0, work - adv - ret) + vat;
+    }
+    return { work, adv, ret, taxable, vat, net, vatMode };
   }
 
   const pageTitles = {
@@ -126,10 +191,15 @@
     document.getElementById("sidebarOverlay").classList.remove("open");
   }
   function openModal(id) { document.getElementById(id).classList.add("open"); }
-  function closeModal(id) { document.getElementById(id).classList.remove("open", "print-active"); }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open", "print-active");
+    if (!document.querySelector(".modal-backdrop.print-active")) {
+      document.body.classList.remove("has-print-modal");
+    }
+  }
 
   function populateProjectSelects() {
-    const opts = state.projects.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+    const opts = state.projects.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("");
     document.getElementById("exProj").innerHTML = opts;
     document.getElementById("certProject").innerHTML = opts;
     const prevFilter = document.getElementById("expProjFilter").value || "all";
@@ -151,26 +221,26 @@
     const banner = document.getElementById("overrunBanner");
     if (bleeding.length) {
       banner.style.display = "block";
-      banner.textContent = `تحذير نزيف تكلفة: (${bleeding.length}) مشاريع تتجاوز فيها نسبة الصرف نسبة الإنجاز الفعلي بفارق خطر — التجاوز المتوقّع عند الإكمال: ${fmtSAR(totalOverrun)}.`;
+      banner.innerHTML = `تحذير نزيف تكلفة: ${arCount(bleeding.length, "مشروع واحد يتجاوز", "مشروعان يتجاوزان", "مشاريع تتجاوز", "مشروعاً تتجاوز")} فيها نسبة الصرف نسبة الإنجاز الفعلي بفارق خطر — التجاوز المتوقّع عند الإكمال: ${fmtSARHtml(totalOverrun)}.`;
     } else {
       banner.style.display = "none";
     }
 
     document.getElementById("kpiGrid").innerHTML = `
       <div class="kpi-card">
-        <div><div class="kpi-label">قيمة العقود النشطة</div><div class="kpi-value num">${fmtSAR(totalContract)}</div><div class="kpi-note">${active.length} مشاريع قيد التنفيذ</div></div>
+        <div><div class="kpi-label">قيمة العقود النشطة</div><div class="kpi-value num">${fmtSARHtml(totalContract)}</div><div class="kpi-note">${arCount(active.length, "مشروع واحد قيد التنفيذ", "مشروعان قيد التنفيذ", "مشاريع قيد التنفيذ", "مشروعاً قيد التنفيذ")}</div></div>
         <div class="kpi-icon ic-indigo"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
       </div>
       <div class="kpi-card">
-        <div><div class="kpi-label">المصروف الفعلي (النشطة)</div><div class="kpi-value num">${fmtSAR(totalSpentActive)}</div><div class="kpi-note">${spentPctAll}% من إجمالي الميزانية المعتمدة</div></div>
+        <div><div class="kpi-label">المصروف الفعلي (النشطة)</div><div class="kpi-value num">${fmtSARHtml(totalSpentActive)}</div><div class="kpi-note">${ltrHtml(spentPctAll + "%")} من إجمالي الميزانية المعتمدة</div></div>
         <div class="kpi-icon ic-amber"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
       </div>
       <div class="kpi-card">
-        <div><div class="kpi-label">صافي الربح المتوقّع</div><div class="kpi-value num" style="color:${totalProjectedProfit < 0 ? "var(--red)" : "var(--emerald)"}">${fmtSAR(totalProjectedProfit)}</div><div class="kpi-note ${totalProjectedProfit < 0 ? "danger" : "good"}">بناءً على معدل الصرف الحالي</div></div>
+        <div><div class="kpi-label">صافي الربح المتوقّع</div><div class="kpi-value num" style="color:${totalProjectedProfit < 0 ? "var(--red)" : "var(--emerald)"}">${fmtSARHtml(totalProjectedProfit)}</div><div class="kpi-note ${totalProjectedProfit < 0 ? "danger" : "good"}">بناءً على معدل الصرف الحالي</div></div>
         <div class="kpi-icon ic-emerald"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
       </div>
       <div class="kpi-card">
-        <div><div class="kpi-label">مشاريع بخطر تجاوز الميزانية</div><div class="kpi-value num">${bleeding.length}</div><div class="kpi-note ${bleeding.length ? "danger" : ""}">${bleeding.length ? `تجاوز متوقّع: ${fmtSAR(totalOverrun)}` : "كل المشاريع ضمن المسار"}</div></div>
+        <div><div class="kpi-label">مشاريع بخطر تجاوز الميزانية</div><div class="kpi-value num">${bleeding.length}</div><div class="kpi-note ${bleeding.length ? "danger" : ""}">${bleeding.length ? `تجاوز متوقّع: ${fmtSARHtml(totalOverrun)}` : "كل المشاريع ضمن المسار"}</div></div>
         <div class="kpi-icon ic-red"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
       </div>`;
 
@@ -181,7 +251,7 @@
       const pct = Math.round((sum / totalExpAll) * 100);
       return `
         <div class="bar-row">
-          <div class="bar-meta"><span>${cat}</span><span class="num"><strong>${fmtSAR(sum)}</strong> (${pct}%)</span></div>
+          <div class="bar-meta"><span>${cat}</span><span class="num"><strong>${fmtSARHtml(sum)}</strong> (${ltrHtml(pct + "%")})</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${catColors[idx]}"></div></div>
         </div>`;
     }).join("");
@@ -193,9 +263,9 @@
           <div class="alert-item danger">
             <div>
               <div class="cell-title">${escapeHtml(p.name)}</div>
-              <div class="cell-sub">صُرف <strong class="num">${st.spendPct}%</strong> من الميزانية مقابل إنجاز <strong class="num">${st.progress}%</strong> — تجاوز متوقّع <strong class="num" style="color:var(--red)">${fmtSAR(st.projectedOverrun)}</strong></div>
+              <div class="cell-sub">صُرف <strong class="num">${ltrHtml(st.spendPct + "%")}</strong> من الميزانية مقابل إنجاز <strong class="num">${ltrHtml(st.progress + "%")}</strong> — تجاوز متوقّع <strong class="num" style="color:var(--red)">${fmtSARHtml(st.projectedOverrun)}</strong></div>
             </div>
-            <button class="btn btn-secondary btn-sm" data-add-exp="${p.id}">+ مصروف</button>
+            <button class="btn btn-secondary btn-sm" data-add-exp="${escapeHtml(p.id)}">+ مصروف</button>
           </div>`;
       }).join("")
       : `<div class="empty-state">ممتاز! جميع المشاريع النشطة ضمن حدود ميزانيتها.</div>`;
@@ -205,17 +275,17 @@
       return `
         <tr>
           <td><div class="cell-title">${escapeHtml(p.name)}</div><div class="cell-sub">${escapeHtml(p.client)}</div></td>
-          <td class="num">${fmtSAR(p.contractValue)}</td>
-          <td class="num">${fmtSAR(p.budget)}</td>
-          <td class="num cell-title">${fmtSAR(st.spent)}</td>
+          <td class="num">${fmtSARHtml(p.contractValue)}</td>
+          <td class="num">${fmtSARHtml(p.budget)}</td>
+          <td class="num cell-title">${fmtSARHtml(st.spent)}</td>
           <td>
             <div class="dual-bars">
-              <div class="dual-bar-row"><span>الصرف</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, st.spendPct)}%;background:${st.isBleeding ? "#dc2626" : "#d97706"}"></div></div><span class="num">${st.spendPct}%</span></div>
-              <div class="dual-bar-row"><span>الإنجاز</span><div class="bar-track"><div class="bar-fill" style="width:${st.progress}%;background:#059669"></div></div><span class="num">${st.progress}%</span></div>
+              <div class="dual-bar-row"><span>الصرف</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, st.spendPct)}%;background:${st.isBleeding ? "#dc2626" : "#d97706"}"></div></div><span class="num">${ltrHtml(st.spendPct + "%")}</span></div>
+              <div class="dual-bar-row"><span>الإنجاز</span><div class="bar-track"><div class="bar-fill" style="width:${st.progress}%;background:#059669"></div></div><span class="num">${ltrHtml(st.progress + "%")}</span></div>
             </div>
           </td>
-          <td class="num" style="color:${st.projectedProfit < 0 ? "var(--red)" : "var(--emerald)"}"><strong>${fmtSAR(st.projectedProfit)}</strong>${st.isBleeding ? `<div><span class="badge b-danger">نزيف تكلفة</span></div>` : ""}</td>
-          <td><button class="btn btn-secondary btn-sm" data-add-exp="${p.id}">+ مصروف</button></td>
+          <td class="num" style="color:${st.projectedProfit < 0 ? "var(--red)" : "var(--emerald)"}"><strong>${fmtSARHtml(st.projectedProfit)}</strong>${st.isBleeding ? `<div><span class="badge b-danger">نزيف تكلفة</span></div>` : ""}</td>
+          <td><button class="btn btn-secondary btn-sm" data-add-exp="${escapeHtml(p.id)}">+ مصروف</button></td>
         </tr>`;
     }).join("");
   }
@@ -226,22 +296,22 @@
       return `
         <div class="proj-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-            <div><div class="cell-title">${escapeHtml(p.name)}</div><div class="cell-sub">${escapeHtml(p.client)} • <span class="num" dir="ltr">${escapeHtml(p.phone || "—")}</span></div></div>
+            <div><div class="cell-title">${escapeHtml(p.name)}</div><div class="cell-sub">${escapeHtml(p.client)} • ${ltrHtml(p.phone || "—")}</div></div>
             <span class="badge ${p.status === "مكتمل" ? "b-ok" : st.isBleeding ? "b-danger" : "b-indigo"}">${st.isBleeding ? "خطر تجاوز" : escapeHtml(p.status)}</span>
           </div>
           <div class="proj-metrics">
-            <div><strong class="num">${fmtSAR(p.contractValue)}</strong><span>العقد</span></div>
-            <div><strong class="num">${fmtSAR(p.budget)}</strong><span>الميزانية</span></div>
-            <div><strong class="num" style="color:${st.isBleeding ? "var(--red)" : "var(--navy)"}">${fmtSAR(st.spent)}</strong><span>المصروف</span></div>
+            <div><strong class="num">${fmtSARHtml(p.contractValue)}</strong><span>العقد</span></div>
+            <div><strong class="num">${fmtSARHtml(p.budget)}</strong><span>الميزانية</span></div>
+            <div><strong class="num" style="color:${st.isBleeding ? "var(--red)" : "var(--navy)"}">${fmtSARHtml(st.spent)}</strong><span>المصروف</span></div>
           </div>
           <div class="dual-bars">
-            <div class="dual-bar-row"><span>الصرف</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, st.spendPct)}%;background:${st.isBleeding ? "#dc2626" : "#d97706"}"></div></div><span class="num">${st.spendPct}%</span></div>
-            <div class="dual-bar-row"><span>الإنجاز</span><div class="bar-track"><div class="bar-fill" style="width:${st.progress}%;background:#059669"></div></div><span class="num">${st.progress}%</span></div>
+            <div class="dual-bar-row"><span>الصرف</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, st.spendPct)}%;background:${st.isBleeding ? "#dc2626" : "#d97706"}"></div></div><span class="num">${ltrHtml(st.spendPct + "%")}</span></div>
+            <div class="dual-bar-row"><span>الإنجاز</span><div class="bar-track"><div class="bar-fill" style="width:${st.progress}%;background:#059669"></div></div><span class="num">${ltrHtml(st.progress + "%")}</span></div>
           </div>
           <div style="display:flex;gap:6px">
-            <button class="btn btn-primary btn-sm" style="flex:1" data-add-exp="${p.id}">+ تسجيل مصروف</button>
-            <button class="btn btn-secondary btn-sm" data-edit-proj="${p.id}">تعديل</button>
-            <button class="btn btn-danger btn-sm" data-del-proj="${p.id}">&times;</button>
+            <button class="btn btn-primary btn-sm" style="flex:1" data-add-exp="${escapeHtml(p.id)}">+ تسجيل مصروف</button>
+            <button class="btn btn-secondary btn-sm" data-edit-proj="${escapeHtml(p.id)}">تعديل</button>
+            <button class="btn btn-danger btn-sm" data-del-proj="${escapeHtml(p.id)}">&times;</button>
           </div>
         </div>`;
     }).join("");
@@ -254,13 +324,13 @@
     document.getElementById("expensesTableBody").innerHTML = list.length
       ? list.map((e) => `
         <tr>
-          <td class="num cell-title">${escapeHtml(e.id)}</td>
+          <td class="num cell-title">${ltrHtml(e.id)}</td>
           <td>${escapeHtml((projById(e.projectId) || { name: "محذوف" }).name)}</td>
           <td><span class="badge b-neutral">${escapeHtml(e.category)}</span></td>
           <td>${escapeHtml(e.desc)}</td>
-          <td class="num">${escapeHtml(e.date)}</td>
-          <td class="num cell-title">${fmtSAR(e.amount)}</td>
-          <td><button class="btn btn-danger btn-sm" data-del-exp="${e.id}">&times;</button></td>
+          <td class="num">${ltrHtml(e.date)}</td>
+          <td class="num cell-title">${fmtSARHtml(e.amount)}</td>
+          <td><button class="btn btn-danger btn-sm" data-del-exp="${escapeHtml(e.id)}">&times;</button></td>
         </tr>`).join("")
       : `<tr><td colspan="7" class="empty-state">لا توجد مصروفات مطابقة للتصفية.</td></tr>`;
   }
@@ -270,14 +340,15 @@
       workValue: document.getElementById("certWorkValue").value,
       advancePct: document.getElementById("certAdvancePct").value,
       retentionPct: document.getElementById("certRetentionPct").value,
-      vatRate: document.getElementById("certVat").value
+      vatRate: document.getElementById("certVat").value,
+      vatMode: document.getElementById("certVatMode").value
     });
-    document.getElementById("csWork").textContent = fmtExact(c.work);
-    document.getElementById("csAdv").textContent = `- ${fmtExact(c.adv)}`;
-    document.getElementById("csRet").textContent = `- ${fmtExact(c.ret)}`;
-    document.getElementById("csTaxable").textContent = fmtExact(c.taxable);
-    document.getElementById("csVat").textContent = fmtExact(c.vat);
-    document.getElementById("csNet").textContent = fmtExact(c.net);
+    document.getElementById("csWork").innerHTML = fmtExactHtml(c.work);
+    document.getElementById("csAdv").innerHTML = `<span class="money-val"><bdi dir="ltr">-${c.adv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span>`;
+    document.getElementById("csRet").innerHTML = `<span class="money-val"><bdi dir="ltr">-${c.ret.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span>`;
+    document.getElementById("csTaxable").innerHTML = fmtExactHtml(c.taxable);
+    document.getElementById("csVat").innerHTML = fmtExactHtml(c.vat);
+    document.getElementById("csNet").innerHTML = fmtExactHtml(c.net);
   }
 
   function renderCerts() {
@@ -288,16 +359,16 @@
         const p = projById(c.projectId);
         return `
           <tr>
-            <td class="num cell-title">${escapeHtml(c.id)}</td>
-            <td><div class="cell-title">${escapeHtml(p ? p.name : "مشروع محذوف")}</div><div class="cell-sub">${escapeHtml(c.desc)} • <span class="num">${escapeHtml(c.date)}</span></div></td>
+            <td class="num cell-title">${ltrHtml(c.id)}</td>
+            <td><div class="cell-title">${escapeHtml(p ? p.name : "مشروع محذوف")}</div><div class="cell-sub">${escapeHtml(c.desc)} • ${ltrHtml(c.date)}</div></td>
             <td><span class="badge ${c.type === "مستخلص مالك" ? "b-ok" : "b-warn"}">${escapeHtml(c.type)}</span></td>
-            <td class="num">${fmtSAR(t.work)}</td>
-            <td class="num" style="color:var(--amber)">${fmtSAR(t.ret)}</td>
-            <td class="num cell-title">${fmtExact(t.net)}</td>
+            <td class="num">${fmtSARHtml(t.work)}</td>
+            <td class="num" style="color:var(--amber)">${fmtSARHtml(t.ret)}</td>
+            <td class="num cell-title">${fmtExactHtml(t.net)}</td>
             <td>
               <div style="display:flex;gap:5px">
-                <button class="btn btn-secondary btn-sm" data-print-cert="${c.id}">طباعة</button>
-                <button class="btn btn-danger btn-sm" data-del-cert="${c.id}">&times;</button>
+                <button class="btn btn-secondary btn-sm" data-print-cert="${escapeHtml(c.id)}">طباعة</button>
+                <button class="btn btn-danger btn-sm" data-del-cert="${escapeHtml(c.id)}">&times;</button>
               </div>
             </td>
           </tr>`;
@@ -311,27 +382,32 @@
     activeCertId = id;
     const t = calcCert(c);
     const p = projById(c.projectId) || { name: "—", client: "—" };
+    const modeLabel = t.vatMode === "after_retention"
+      ? "اتفاق تعاقدي (بعد خصم المحجوز)"
+      : "زاتكا القياسي (قبل خصم المحجوز)";
     document.getElementById("printContent").innerHTML = `
       <div class="print-doc">
         <div class="print-head">
-          <div><h2 style="color:var(--navy);font-size:1.25rem">اسم منشأتك — شهادة مستخلص أعمال</h2><p style="font-size:0.82rem;color:var(--muted)">${escapeHtml(c.type)} (نموذج تجريبي مخصّص)</p></div>
-          <div style="text-align:left"><div class="num" style="font-weight:700;color:var(--indigo)">${escapeHtml(c.id)}</div><div class="num" style="font-size:0.8rem;color:var(--muted)">${escapeHtml(c.date)}</div></div>
+          <div><h2 style="color:var(--navy);font-size:1.25rem">اسم منشأتك — شهادة مستخلص أعمال</h2><p style="font-size:0.82rem;color:var(--muted)">${escapeHtml(c.type)} • ${escapeHtml(modeLabel)}</p></div>
+          <div style="text-align:left"><div class="num" style="font-weight:700;color:var(--indigo)">${ltrHtml(c.id)}</div><div class="num" style="font-size:0.8rem;color:var(--muted)">${ltrHtml(c.date)}</div></div>
         </div>
         <div class="print-grid">
           <div class="print-row"><strong>المشروع:</strong><span>${escapeHtml(p.name)}</span></div>
           <div class="print-row"><strong>الجهة / العميل:</strong><span>${escapeHtml(p.client)}</span></div>
           <div class="print-row" style="grid-column:1/-1"><strong>البيان:</strong><span>${escapeHtml(c.desc)}</span></div>
-          <div class="print-row"><strong>قيمة الأعمال:</strong><span class="num">${fmtExact(t.work)}</span></div>
-          <div class="print-row"><strong>خصم الدفعة (${c.advancePct}%):</strong><span class="num">- ${fmtExact(t.adv)}</span></div>
-          <div class="print-row"><strong>محجوز الضمان (${c.retentionPct}%):</strong><span class="num">- ${fmtExact(t.ret)}</span></div>
-          <div class="print-row"><strong>الضريبة (${Math.round(c.vatRate * 100)}%):</strong><span class="num">${fmtExact(t.vat)}</span></div>
+          <div class="print-row"><strong>قيمة الأعمال:</strong><span class="num">${fmtExactHtml(t.work)}</span></div>
+          <div class="print-row"><strong>خصم الدفعة (${ltrHtml(c.advancePct + "%")}):</strong><span class="num money-val"><bdi dir="ltr">-${t.adv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span></div>
+          <div class="print-row"><strong>محجوز الضمان (${ltrHtml(c.retentionPct + "%")}):</strong><span class="num money-val"><bdi dir="ltr">-${t.ret.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>&nbsp;ر.س</span></div>
+          <div class="print-row"><strong>الوعاء الخاضع للضريبة:</strong><span class="num">${fmtExactHtml(t.taxable)}</span></div>
+          <div class="print-row"><strong>الضريبة (${ltrHtml(Math.round(c.vatRate * 100) + "%")}):</strong><span class="num">${fmtExactHtml(t.vat)}</span></div>
         </div>
         <div style="background:#eef2ff;border-right:4px solid var(--indigo);padding:12px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center">
           <strong style="color:var(--navy)">صافي المستحق للصرف:</strong>
-          <strong class="num" style="font-size:1.2rem;color:var(--indigo)">${fmtExact(t.net)}</strong>
+          <strong class="num" style="font-size:1.2rem;color:var(--indigo)">${fmtExactHtml(t.net)}</strong>
         </div>
-        <p style="font-size:0.75rem;color:var(--muted);text-align:center">تنبيه: هذا كشف مستخلص مبدئي ولا يُعد فاتورة ضريبية إلكترونية.</p>
+        <p style="font-size:0.75rem;color:var(--muted);text-align:center">تنبيه: هذا كشف مستخلص مبدئي للمتابعة الداخلية ولا يُعد فاتورة ضريبية إلكترونية.</p>
       </div>`;
+    document.body.classList.add("has-print-modal");
     document.getElementById("printModal").classList.add("open", "print-active");
   }
 
@@ -362,7 +438,7 @@
       const st = projectStats(p);
       return [p.id, p.name, p.client, p.contractValue, p.budget, st.spent, st.spendPct, st.progress, Math.round(st.projectedProfit), p.status];
     });
-    const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map((v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url; a.download = `projects-costing-${todayPlus(0)}.csv`; a.click();
@@ -397,7 +473,7 @@
   document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) closeModal(bd.id); }));
 
   ["expProjFilter", "expCatFilter"].forEach((id) => document.getElementById(id).addEventListener("change", renderProjectsAndExpenses));
-  ["certWorkValue", "certAdvancePct", "certRetentionPct", "certVat"].forEach((id) => {
+  ["certWorkValue", "certAdvancePct", "certRetentionPct", "certVat", "certVatMode"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateCertCalc);
     document.getElementById(id).addEventListener("change", updateCertCalc);
   });
@@ -410,8 +486,8 @@
       name: document.getElementById("pjName").value.trim(),
       client: document.getElementById("pjClient").value.trim(),
       phone: document.getElementById("pjPhone").value.trim(),
-      contractValue: Number(document.getElementById("pjContract").value || 0),
-      budget: Number(document.getElementById("pjBudget").value || 0),
+      contractValue: Math.max(0, Number(document.getElementById("pjContract").value || 0)),
+      budget: Math.max(0, Number(document.getElementById("pjBudget").value || 0)),
       progress: Math.min(100, Math.max(0, Number(document.getElementById("pjProgress").value || 0))),
       status: document.getElementById("pjStatus").value
     };
@@ -434,7 +510,7 @@
       category: document.getElementById("exCat").value,
       desc: document.getElementById("exDesc").value.trim(),
       date: document.getElementById("exDate").value,
-      amount: Number(document.getElementById("exAmount").value || 0)
+      amount: Math.max(0, Number(document.getElementById("exAmount").value || 0))
     };
     state.expenses.unshift(ex);
     saveState(); closeModal("expModal"); renderAll();
@@ -449,15 +525,34 @@
       type: document.getElementById("certType").value,
       desc: document.getElementById("certDesc").value.trim(),
       date: document.getElementById("certDate").value,
-      workValue: Number(document.getElementById("certWorkValue").value || 0),
-      advancePct: Number(document.getElementById("certAdvancePct").value || 0),
-      retentionPct: Number(document.getElementById("certRetentionPct").value || 0),
-      vatRate: Number(document.getElementById("certVat").value || 0)
+      workValue: Math.max(0, Number(document.getElementById("certWorkValue").value || 0)),
+      advancePct: Math.min(50, Math.max(0, Number(document.getElementById("certAdvancePct").value || 0))),
+      retentionPct: Math.min(25, Math.max(0, Number(document.getElementById("certRetentionPct").value || 0))),
+      vatRate: Number(document.getElementById("certVat").value || 0),
+      vatMode: document.getElementById("certVatMode").value || "zatca"
     };
     state.certs.unshift(cert);
+
+    // Sync subcontractor cert into project expenses automatically
+    let linkedMsg = "";
+    if (cert.type === "مستخلص مقاول باطن") {
+      const calc = calcCert(cert);
+      const ex = {
+        id: nextId("EX", state.expenses, 809),
+        projectId: cert.projectId,
+        category: "مقاولو باطن",
+        desc: `مستخلص ${cert.id} — ${cert.desc}`,
+        date: cert.date,
+        amount: Math.round(calc.net),
+        certId: cert.id
+      };
+      state.expenses.unshift(ex);
+      linkedMsg = ` ورُحّل تلقائياً كمصروف (${ex.id})`;
+    }
+
     document.getElementById("certDesc").value = "";
-    saveState(); renderCerts();
-    showToast(`تم حفظ المستخلص ${cert.id}`);
+    saveState(); renderAll();
+    showToast(`تم حفظ المستخلص ${cert.id}${linkedMsg}`);
   });
 
   document.getElementById("copyCertWaBtn").addEventListener("click", async () => {
@@ -465,7 +560,7 @@
     if (!c) return;
     const t = calcCert(c);
     const p = projById(c.projectId) || { name: "—" };
-    const text = `ملخص ${c.type} — ${c.id}\nالمشروع: ${p.name}\nالبيان: ${c.desc}\nقيمة الأعمال: ${fmtExact(t.work)}\nمحجوز الضمان (${c.retentionPct}%): ${fmtExact(t.ret)}\nصافي المستحق للصرف: ${fmtExact(t.net)}`;
+    const text = `ملخص ${c.type} — ${c.id}\nالمشروع: ${p.name}\nالبيان: ${c.desc}\nقيمة الأعمال: ${fmtExact(t.work)}\nمحجوز الضمان (${c.retentionPct}%): ${fmtExact(t.ret)}\nالضريبة (${Math.round(c.vatRate * 100)}%): ${fmtExact(t.vat)}\nصافي المستحق للصرف: ${fmtExact(t.net)}`;
     try { await navigator.clipboard.writeText(text); showToast("تم نسخ ملخص المستخلص — يمكنك لصقه مباشرة في واتساب"); }
     catch (_) { window.prompt("انسخ الملخص:", text); }
   });
@@ -478,9 +573,14 @@
     const delProj = e.target.closest("[data-del-proj]");
     if (delProj) {
       const id = delProj.dataset.delProj;
-      if (!window.confirm(`هل أنت متأكد من حذف المشروع ${id}؟`)) return;
+      const expCnt = state.expenses.filter((x) => x.projectId === id).length;
+      const certCnt = state.certs.filter((x) => x.projectId === id).length;
+      const extra = (expCnt || certCnt) ? `\nسيتم حذف ${arCount(expCnt, "مصروف واحد", "مصروفين", "مصروفات", "مصروفاً")} و${arCount(certCnt, "مستخلص واحد", "مستخلصين", "مستخلصات", "مستخلصاً")} مرتبطاً به.` : "";
+      if (!window.confirm(`هل أنت متأكد من حذف المشروع ${id}؟${extra}`)) return;
       state.projects = state.projects.filter((p) => p.id !== id);
-      saveState(); renderAll(); showToast(`تم حذف المشروع ${id}`); return;
+      state.expenses = state.expenses.filter((x) => x.projectId !== id);
+      state.certs = state.certs.filter((x) => x.projectId !== id);
+      saveState(); renderAll(); showToast(`تم حذف المشروع ${id} وسجلاته المرتبطة`); return;
     }
     const delExp = e.target.closest("[data-del-exp]");
     if (delExp) {
@@ -494,9 +594,10 @@
     const delCert = e.target.closest("[data-del-cert]");
     if (delCert) {
       const id = delCert.dataset.delCert;
-      if (!window.confirm(`هل أنت متأكد من حذف المستخلص ${id}؟`)) return;
+      if (!window.confirm(`هل أنت متأكد من حذف المستخلص ${id} وأي مصروف مرتبط به؟`)) return;
       state.certs = state.certs.filter((x) => x.id !== id);
-      saveState(); renderCerts(); showToast(`تم حذف المستخلص ${id}`);
+      state.expenses = state.expenses.filter((x) => x.certId !== id);
+      saveState(); renderAll(); showToast(`تم حذف المستخلص ${id}`);
     }
   });
 

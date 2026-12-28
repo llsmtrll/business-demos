@@ -137,7 +137,7 @@
                   <option value="مقيم">مقيم</option>
                 </select>
               </div>
-              <p class="cell-sub" style="margin-top:10px">تلميح: عدّل <strong>ساعات الإضافي</strong> أو <strong>أيام الغياب</strong> مباشرة داخل الجدول وسيُعاد حساب التأمينات (9.75% للسعوديين) وقسط السلفة وصافي الراتب فوراً.</p>
+              <p class="cell-sub" style="margin-top:10px">تلميح: عدّل <strong>ساعات الإضافي</strong> أو <strong>أيام الغياب</strong> مباشرة داخل الجدول وسيُعاد الحساب فوراً وفق <strong>المادة 107 من نظام العمل</strong> وإصلاح التأمينات (9.75% للقديم / 10.75% للمشترك الجديد 2026 + حصة المنشأة).</p>
             </div>
           </div>
 
@@ -205,11 +205,11 @@
                 </div>
                 <div class="field">
                   <label for="cuValue">القيمة التقديرية (ر.س)</label>
-                  <input class="input num" type="number" min="0" step="any" id="cuValue" value="0" />
+                  <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="cuValue" value="0" />
                 </div>
                 <div class="field">
                   <label for="cuDate">تاريخ التسليم *</label>
-                  <input class="input num" type="date" id="cuDate" required />
+                  <input class="input num" type="date" lang="en" dir="ltr" id="cuDate" required />
                 </div>
                 <button type="submit" class="btn btn-primary cu-submit">تسليم عهدة</button>
               </form>
@@ -267,8 +267,16 @@
             <div class="field">
               <label for="emNat">الجنسية (لحساب التأمينات)</label>
               <select class="select" id="emNat">
-                <option value="سعودي">سعودي (خصم تأمينات 9.75%)</option>
-                <option value="مقيم">مقيم</option>
+                <option value="سعودي">سعودي</option>
+                <option value="مقيم">مقيم (أخطار مهنية 2% على المنشأة)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="emGosiTier">فئة الاشتراك في التأمينات (إصلاح 2024–2028)</label>
+              <select class="select" id="emGosiTier">
+                <option value="legacy">مشترك سابق قبل يوليو 2024 (9.75% موظف / 11.75% منشأة)</option>
+                <option value="new2026">مشترك جديد بعد يوليو 2024 (10.75% موظف / 12.75% منشأة)</option>
+                <option value="exp">مقيم — أخطار مهنية (0% موظف / 2% منشأة)</option>
               </select>
             </div>
             <div class="field">
@@ -281,23 +289,23 @@
             </div>
             <div class="field">
               <label for="emBasic">الراتب الأساسي (ر.س) *</label>
-              <input class="input num" type="number" min="0" step="any" id="emBasic" required value="4000" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="emBasic" required value="4000" />
             </div>
             <div class="field">
               <label for="emHousing">بدل السكن (ر.س)</label>
-              <input class="input num" type="number" min="0" step="any" id="emHousing" value="1000" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="emHousing" value="1000" />
             </div>
             <div class="field">
               <label for="emTransport">بدل النقل وبدلات أخرى (ر.س)</label>
-              <input class="input num" type="number" min="0" step="any" id="emTransport" value="500" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="any" id="emTransport" value="500" />
             </div>
             <div class="field">
               <label for="emOvertime">ساعات إضافي هذا الشهر</label>
-              <input class="input num" type="number" min="0" step="0.5" id="emOvertime" value="0" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="0.5" id="emOvertime" value="0" />
             </div>
             <div class="field">
               <label for="emAbsence">أيام غياب بدون عذر</label>
-              <input class="input num" type="number" min="0" step="0.5" id="emAbsence" value="0" />
+              <input class="input num" type="number" lang="en" dir="ltr" min="0" step="0.5" id="emAbsence" value="0" />
             </div>
           </div>
         </div>
@@ -325,16 +333,16 @@
           <div class="form-grid">
             <div class="field">
               <label for="lnTotal">مبلغ السلفة (ر.س) *</label>
-              <input class="input num" type="number" min="1" step="any" id="lnTotal" required />
+              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="lnTotal" required />
             </div>
             <div class="field">
               <label for="lnMonthly">القسط الشهري (ر.س) *</label>
-              <input class="input num" type="number" min="1" step="any" id="lnMonthly" required />
+              <input class="input num" type="number" lang="en" dir="ltr" min="1" step="any" id="lnMonthly" required />
             </div>
           </div>
           <div class="field">
             <label for="lnDate">تاريخ المنح *</label>
-            <input class="input num" type="date" id="lnDate" required />
+            <input class="input num" type="date" lang="en" dir="ltr" id="lnDate" required />
           </div>
         </div>
         <div class="modal-footer">

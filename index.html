@@ -749,7 +749,7 @@
             showStatus(data.message || "تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.", false);
           }
         } catch (_) {
-          showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى التأكد من تفعيل الموقع عبر Cloudflare Pages.", false);
+          showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى المحاولة لاحقاً أو التأكد من إعدادات Cloudflare.", false);
         } finally {
           submitBtn.disabled = false;
           submitBtn.querySelector("span").textContent = "ناقش احتياجات منشأتك معنا";

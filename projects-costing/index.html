@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة المشاريع والمستخلصات ورقابة التكلفة | نموذج تطبيقي مخصص</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/>
+            <path d="M5 21V7l8-4v18"/>
+            <path d="M19 21V11l-6-4"/>
+            <path d="M9 9v.01"/><path d="M9 13v.01"/><path d="M9 17v.01"/>
+          </svg>
+        </div>
+        <div>
+          <h1>المشاريع والتكلفة</h1>
+          <span>الميزانية والمستخلصات ومراكز التكلفة</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>لوحة ربحية المشاريع</span>
+        </button>
+        <button class="nav-btn" data-view="projects">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/></svg>
+          <span>المشاريع ومراكز التكلفة</span>
+          <span class="nav-badge num" id="bleedBadge">0</span>
+        </button>
+        <button class="nav-btn" data-view="certificates">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <span>المستخلصات ومحجوز الضمان</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill">
+          <strong>نموذج تجريبي — يُخصّص لكل منشأة</strong><br/>
+          يُصمّم وفق مراكز التكلفة ونظام المستخلصات في مؤسستك. التعديلات هنا تُحفظ محلياً في متصفحك فقط.
+        </div>
+        <button class="side-link" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="فتح القائمة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle">لوحة ربحية المشاريع</h2>
+            <div class="topbar-sub">مثال تطبيقي لرقابة تكلفة المشاريع والمستخلصات — يُخصّص باسم وهيكلة منشأتك</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="exportCsvBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تصدير Excel</span>
+          </button>
+          <button class="btn btn-secondary" id="newExpBtn">+ مصروف</button>
+          <button class="btn btn-primary" id="newProjBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>مشروع جديد</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- View 1: Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="overrun-banner" id="overrunBanner" style="display:none"></div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header"><h3>توزيع المصروفات حسب مركز التكلفة</h3></div>
+              <div class="panel-body"><div class="bar-list" id="costCategoryBars"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header">
+                <h3>رادار كشف النزيف المبكر</h3>
+                <button class="btn btn-secondary btn-sm" id="gotoProjectsBtn">كل المشاريع</button>
+              </div>
+              <div class="panel-body"><div class="alert-list" id="bleedAlerts"></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>ملخص أداء المشاريع النشطة</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>المشروع والعميل</th>
+                    <th>قيمة العقد</th>
+                    <th>الميزانية المعتمدة</th>
+                    <th>المصروف الفعلي</th>
+                    <th>الصرف مقابل الإنجاز</th>
+                    <th>الربح المتوقّع</th>
+                    <th>إجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="activeProjectsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Projects & Cost Centers -->
+        <section class="view" id="view-projects">
+          <div class="cards-grid" id="projectsGrid"></div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>سجل مصروفات مراكز التكلفة (<span class="num" id="expCount">0</span>)</h3>
+              <div class="filters">
+                <select class="select" id="expProjFilter"><option value="all">كل المشاريع</option></select>
+                <select class="select" id="expCatFilter">
+                  <option value="all">كل مراكز التكلفة</option>
+                  <option value="مواد وخامات">مواد وخامات</option>
+                  <option value="عمالة ويوميات">عمالة ويوميات</option>
+                  <option value="مقاولو باطن">مقاولو باطن</option>
+                  <option value="معدات ونقل">معدات ونقل</option>
+                  <option value="هالك ونثريات">هالك ونثريات</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="addExpInlineBtn">+ تسجيل مصروف</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>المشروع</th>
+                    <th>مركز التكلفة</th>
+                    <th>البيان</th>
+                    <th>التاريخ</th>
+                    <th>المبلغ</th>
+                    <th>حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="expensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Progress Certificates -->
+        <section class="view" id="view-certificates">
+          <div class="cert-layout">
+            <div class="panel">
+              <div class="panel-header"><h3>إصدار مستخلص جديد (مالك / مقاول باطن)</h3></div>
+              <div class="panel-body">
+                <form id="certForm" class="form-grid">
+                  <div class="field full">
+                    <label for="certProject">المشروع *</label>
+                    <select class="select" id="certProject"></select>
+                  </div>
+                  <div class="field">
+                    <label for="certType">نوع المستخلص</label>
+                    <select class="select" id="certType">
+                      <option value="مستخلص مالك">مستخلص مالك (إيراد)</option>
+                      <option value="مستخلص مقاول باطن">مستخلص مقاول باطن (تكلفة)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="certDate">تاريخ المستخلص *</label>
+                    <input class="input num" type="date" id="certDate" required />
+                  </div>
+                  <div class="field full">
+                    <label for="certDesc">نطاق الأعمال المنجزة *</label>
+                    <input class="input" id="certDesc" required placeholder="مثال: المستخلص رقم 2 — إنجاز تمديدات الدور الثاني" />
+                  </div>
+                  <div class="field">
+                    <label for="certWorkValue">قيمة الأعمال الحالية (ر.س) *</label>
+                    <input class="input num" type="number" min="1" step="any" id="certWorkValue" required value="50000" />
+                  </div>
+                  <div class="field">
+                    <label for="certAdvancePct">خصم الدفعة المقدمة (%)</label>
+                    <input class="input num" type="number" min="0" max="50" step="any" id="certAdvancePct" value="10" />
+                  </div>
+                  <div class="field">
+                    <label for="certRetentionPct">محجوز ضمان الأعمال (%)</label>
+                    <input class="input num" type="number" min="0" max="25" step="any" id="certRetentionPct" value="10" />
+                  </div>
+                  <div class="field">
+                    <label for="certVat">ضريبة القيمة المضافة</label>
+                    <select class="select" id="certVat">
+                      <option value="0.15">نعم — 15%</option>
+                      <option value="0">لا — بدون ضريبة</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <button type="submit" class="btn btn-primary" style="width:100%">حفظ المستخلص في السجل</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <aside class="summary-box">
+              <h3 style="color:var(--navy);font-size:1.05rem">حاسبة صافي المستخلص المباشرة</h3>
+              <div class="summary-row"><span>قيمة الأعمال الحالية</span><strong class="num" id="csWork">0 ر.س</strong></div>
+              <div class="summary-row"><span>خصم الدفعة المقدمة</span><strong class="num" id="csAdv" style="color:var(--red)">- 0 ر.س</strong></div>
+              <div class="summary-row"><span>محجوز ضمان الأعمال</span><strong class="num" id="csRet" style="color:var(--amber)">- 0 ر.س</strong></div>
+              <div class="summary-row"><span>الصافي الخاضع للضريبة</span><strong class="num" id="csTaxable">0 ر.س</strong></div>
+              <div class="summary-row"><span>ضريبة القيمة المضافة</span><strong class="num" id="csVat">0 ر.س</strong></div>
+              <div class="summary-row total"><span>صافي المستحق للصرف</span><span class="num" id="csNet">0 ر.س</span></div>
+            </aside>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>سجل المستخلصات ومحجوز الضمان</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرقم</th>
+                    <th>المشروع والبيان</th>
+                    <th>النوع</th>
+                    <th>قيمة الأعمال</th>
+                    <th>محجوز الضمان</th>
+                    <th>صافي المستحق</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="certsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Project -->
+  <div class="modal-backdrop" id="projModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="projModalTitle">
+      <div class="modal-header">
+        <h3 id="projModalTitle">إضافة مشروع جديد</h3>
+        <button class="close-btn" data-close="projModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="projForm">
+        <div class="modal-body">
+          <input type="hidden" id="pjId" />
+          <div class="form-grid">
+            <div class="field full">
+              <label for="pjName">اسم المشروع *</label>
+              <input class="input" id="pjName" required placeholder="مثال: تشطيب وتكييف مبنى إداري — حي الملقا" />
+            </div>
+            <div class="field">
+              <label for="pjClient">العميل / الجهة المالكة *</label>
+              <input class="input" id="pjClient" required placeholder="مثال: شركة الأفق للتطوير" />
+            </div>
+            <div class="field">
+              <label for="pjPhone">جوال مدير المشروع</label>
+              <input class="input num" id="pjPhone" dir="ltr" placeholder="05X-XXX-XXXX" />
+            </div>
+            <div class="field">
+              <label for="pjContract">قيمة العقد (ر.س) *</label>
+              <input class="input num" type="number" min="1" step="any" id="pjContract" required />
+            </div>
+            <div class="field">
+              <label for="pjBudget">الميزانية المعتمدة للتكلفة (ر.س) *</label>
+              <input class="input num" type="number" min="1" step="any" id="pjBudget" required />
+            </div>
+            <div class="field">
+              <label for="pjProgress">نسبة الإنجاز الفعلي (%)</label>
+              <input class="input num" type="number" min="0" max="100" id="pjProgress" value="0" />
+            </div>
+            <div class="field">
+              <label for="pjStatus">الحالة</label>
+              <select class="select" id="pjStatus">
+                <option value="نشط">نشط</option>
+                <option value="متوقف مؤقتاً">متوقف مؤقتاً</option>
+                <option value="مكتمل">مكتمل</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="projModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ المشروع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Expense -->
+  <div class="modal-backdrop" id="expModal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>تسجيل مصروف على مشروع</h3>
+        <button class="close-btn" data-close="expModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="expForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="exProj">المشروع *</label>
+            <select class="select" id="exProj"></select>
+          </div>
+          <div class="field">
+            <label for="exCat">مركز التكلفة *</label>
+            <select class="select" id="exCat">
+              <option value="مواد وخامات">مواد وخامات</option>
+              <option value="عمالة ويوميات">عمالة ويوميات</option>
+              <option value="مقاولو باطن">مقاولو باطن</option>
+              <option value="معدات ونقل">معدات ونقل</option>
+              <option value="هالك ونثريات">هالك ونثريات</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="exDesc">بيان المصروف *</label>
+            <input class="input" id="exDesc" required placeholder="مثال: توريد دكت ومواسير نحاس" />
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="exDate">التاريخ *</label>
+              <input class="input num" type="date" id="exDate" required />
+            </div>
+            <div class="field">
+              <label for="exAmount">المبلغ (ر.س) *</label>
+              <input class="input num" type="number" min="1" step="any" id="exAmount" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="expModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">تسجيل المصروف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Printable Certificate -->
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>معاينة شهادة المستخلص</h3>
+        <button class="close-btn" data-close="printModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <div class="modal-body" id="printContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="copyCertWaBtn">نسخ ملخص واتساب</button>
+        <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

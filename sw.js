@@ -1,7 +1,8 @@
-const CACHE_NAME = "v3-business-demos-pwa-v1";
+const CACHE_NAME = "v3-business-demos-pwa-v2";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
+  "/privacy.html",
   "/manifest.webmanifest",
   "/shared/v3-theme.css",
   "/shared/xlsx-export.js",

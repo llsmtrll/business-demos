@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سياسة الخصوصية وحماية البيانات | حلول تشغيل رقمية مخصّصة</title>
+  <meta name="description" content="توضيح شفاف لكيفية التعامل مع البيانات عبر الموقع والنماذج التفاعلية، بما يتوافق مع مبادئ نظام حماية البيانات الشخصية السعودي (سدايا)." />
+  <meta name="theme-color" content="#0F4C3A" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23F7F6F2'/%3E%3Cpath d='M8.8 20H4V4H20V20H15.2' stroke='%230F4C3A' stroke-width='2.8'/%3E%3Cpath d='M23.2 12H28V28H12V12H16.8' stroke='%239A6B2F' stroke-width='2.8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ivory: #F7F6F2;
+      --surface: #FFFFFF;
+      --sand: #EFECE5;
+      --ink: #121820;
+      --body: #3B4450;
+      --muted: #56606D;
+      --border: #E2DDD3;
+      --border-strong: #C9C3B6;
+      --pine: #0F4C3A;
+      --pine-dark: #0B3A2C;
+      --pine-soft: #E8F1EE;
+      --bronze: #9A6B2F;
+      --bronze-dark: #7A5322;
+      --bronze-soft: #F6EFE4;
+      --bronze-border: #DFCFAF;
+      --container: 1020px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "IBM Plex Sans Arabic", "Dubai", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--ivory);
+      color: var(--ink);
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      overflow-x: clip;
+    }
+    a { color: inherit; }
+    .mono {
+      font-family: "IBM Plex Mono", "Consolas", monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+    .ltr-token { direction: ltr; unicode-bidi: isolate; }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(247, 246, 242, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .nav-inner {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+    .brand-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 9px;
+      padding: 9px 17px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover {
+      background: var(--pine-soft);
+      border-color: var(--pine);
+      color: var(--pine-dark);
+    }
+    .btn-pine {
+      background: var(--pine);
+      color: #FFFFFF;
+      border: 1px solid var(--pine);
+    }
+    .btn-pine:hover {
+      background: var(--pine-dark);
+      border-color: var(--pine-dark);
+    }
+
+    /* Header */
+    .page-head {
+      padding: 58px 0 36px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--bronze-dark);
+      background: var(--bronze-soft);
+      border: 1px solid var(--bronze-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.24;
+      color: var(--ink);
+      margin-bottom: 14px;
+      letter-spacing: 0;
+    }
+    .lead {
+      font-size: 1.02rem;
+      color: var(--body);
+      max-width: 70ch;
+      line-height: 1.75;
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin-top: 20px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Policy sections */
+    main {
+      padding: 40px 0 64px;
+    }
+    .policy-grid {
+      display: grid;
+      gap: 18px;
+    }
+    .policy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 28px;
+    }
+    .sec-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .sec-num {
+      font-family: "IBM Plex Mono", "Consolas", monospace;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--bronze-dark);
+      direction: ltr;
+      unicode-bidi: isolate;
+      flex-shrink: 0;
+    }
+    .policy-card h2 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+    .policy-card p {
+      font-size: 0.94rem;
+      color: var(--body);
+      line-height: 1.78;
+      margin-bottom: 10px;
+    }
+    .policy-card p:last-child { margin-bottom: 0; }
+    .policy-list {
+      margin: 10px 0 0;
+      padding-right: 18px;
+      display: grid;
+      gap: 8px;
+      color: var(--body);
+      font-size: 0.93rem;
+      line-height: 1.7;
+    }
+    .policy-list strong { color: var(--ink); }
+    .text-link {
+      color: var(--pine-dark);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .text-link:hover { color: var(--pine); }
+
+    .paths-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .path-box {
+      background: var(--ivory);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .path-box h3 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--pine-dark);
+      margin-bottom: 6px;
+    }
+    .path-box p {
+      font-size: 0.88rem;
+      color: var(--body);
+      line-height: 1.68;
+      margin: 0;
+    }
+
+    .callout-note {
+      margin-top: 22px;
+      background: var(--sand);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--pine);
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .callout-note p {
+      font-size: 0.9rem;
+      color: var(--body);
+      max-width: 62ch;
+      line-height: 1.7;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 20px 44px;
+      text-align: center;
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .container { padding: 0 18px; }
+      .page-head { padding: 40px 0 28px; }
+      .policy-card { padding: 20px 18px; }
+      .paths-grid { grid-template-columns: 1fr; }
+      .brand-sub { display: none; }
+      .btn { padding: 8px 13px; font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html" aria-label="العودة إلى الصفحة الرئيسية">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <path d="M8.8 20H4V4H20V20H15.2" stroke="#0F4C3A" stroke-width="2.9" />
+            <path d="M23.2 12H28V28H12V12H16.8" stroke="#9A6B2F" stroke-width="2.9" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">حلول تشغيل رقمية مخصّصة</span>
+          <span class="brand-sub">سياسة الخصوصية وحماية البيانات</span>
+        </span>
+      </a>
+      <a class="btn btn-outline" href="./index.html">العودة إلى الصفحة الرئيسية</a>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div class="container">
+      <div class="eyebrow">سياسة الخصوصية وحماية البيانات</div>
+      <h1>كيف نتعامل مع بياناتك بوضوح ومسؤولية</h1>
+      <p class="lead">
+        توضح هذه الصفحة البيانات المحدودة التي يتعامل معها هذا الموقع والغرض منها، وآلية حذفها، بما ينسجم مع مبادئ نظام حماية البيانات الشخصية السعودي (<bdi dir="ltr" class="ltr-token">PDPL</bdi>) الصادر عن الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا).
+      </p>
+      <div class="meta-strip">
+        <span>آخر تحديث: ديسمبر <span class="mono">2026</span></span>
+        <span>النطاق: الموقع التعريفي والنماذج التفاعلية التجريبية</span>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div class="container">
+      <div class="policy-grid">
+        <section class="policy-card" id="demos">
+          <div class="sec-row">
+            <span class="sec-num">01</span>
+            <h2>النماذج التفاعلية التجريبية</h2>
+          </div>
+          <p>
+            جميع النماذج التفاعلية المعروضة في هذا الموقع تستخدم <strong>بيانات افتراضية وتجريبية بالكامل</strong> لغرض المعاينة فقط، ولا تحتوي على أي بيانات عملاء أو منشآت فعلية.
+          </p>
+          <p>
+            أي بيانات تقوم بتجربتها أو تعديلها داخل هذه النماذج تُحفظ مؤقتاً داخل متصفحك فقط عبر (<bdi dir="ltr" class="ltr-token">localStorage</bdi>) ولا تُرسل إلى أي خادم خارجي، ويمكنك مسحها في أي وقت من إعدادات متصفحك أو عبر زر إعادة الضبط داخل النموذج.
+          </p>
+        </section>
+
+        <section class="policy-card" id="collection">
+          <div class="sec-row">
+            <span class="sec-num">02</span>
+            <h2>البيانات التي تُجمع عبر نموذج التواصل والمساعد الذكي (الحد الأدنى)</h2>
+          </div>
+          <p>نطبق مبدأ تقليل البيانات، ولا نطلب عبر الموقع إلا الحد الأدنى اللازم للتجاوب مع طلبك:</p>
+          <ul class="policy-list">
+            <li><strong>الاسم:</strong> لمخاطبتك بشكل مناسب عند التواصل.</li>
+            <li><strong>رقم الجوال السعودي (أو البريد الإلكتروني في المساعد الذكي):</strong> لغرض الرد وتنسيق الاتصال أو المعاينة بناءً على طلبك.</li>
+            <li><strong>اسم المنشأة ووصف التحدي (اختياري):</strong> لفهم احتياجك التشغيلي وتحضير مثال مناسب قبل الاتصال.</li>
+          </ul>
+          <p style="margin-top:12px;">
+            <strong>الغرض الحصري:</strong> التواصل معك وتنسيق معاينة أو اتصال بناءً على مبادرتك. لا تُباع هذه البيانات ولا تُؤجَّر ولا تُشارك مع أي جهة لأغراض تسويقية أو إعلانية.
+          </p>
+        </section>
+
+        <section class="policy-card" id="processors">
+          <div class="sec-row">
+            <span class="sec-num">03</span>
+            <h2>المعالجة عبر الخدمات التقنية الخارجية</h2>
+          </div>
+          <p>لتشغيل الموقع بأمان وموثوقية دون كشف عناوين بريد أو مفاتيح سرية علناً، نستعين بالخدمات التقنية التالية:</p>
+          <ul class="policy-list">
+            <li><strong><bdi dir="ltr" class="ltr-token">Cloudflare Workers</bdi> و<bdi dir="ltr" class="ltr-token">Workers AI</bdi>:</strong> لاستضافة الموقع وتشغيل المساعد الذكي وفق نطاق معرفة محدد وقواعد تحقق تمنع اختراع الأسعار أو الوعود.</li>
+            <li><strong><bdi dir="ltr" class="ltr-token">Cloudflare Turnstile</bdi>:</strong> للحماية الخفية من الرسائل الآلية والمزعجة دون تعقيد على الزائر. تخضع هذه الخدمة لـ <a class="text-link" href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">سياسة خصوصية <bdi dir="ltr" class="ltr-token">Turnstile</bdi></a>.</li>
+            <li><strong><bdi dir="ltr" class="ltr-token">Web3Forms</bdi>:</strong> لإيصال رسائل نموذج التواصل مباشرة إلى بريد الاستقبال الخاص بي بشكل آمن دون إظهار البريد في الصفحة.</li>
+          </ul>
+          <p style="margin-top:12px;">
+            <strong>تنويه شفاف:</strong> تمر معالجة طلبات التواصل والتحقق الأمني عبر خوادم مزوّدي هذه الخدمات التقنيين خارج المملكة، وتقتصر على الحد الأدنى من البيانات اللازمة لتسليم طلبك فقط.
+          </p>
+        </section>
+
+        <section class="policy-card" id="rights">
+          <div class="sec-row">
+            <span class="sec-num">04</span>
+            <h2>حقوقك (العلم، التصحيح، العدول، وحذف البيانات)</h2>
+          </div>
+          <p>انطلاقاً من مبادئ نظام حماية البيانات الشخصية السعودي، يحق لك في أي وقت:</p>
+          <ul class="policy-list">
+            <li>معرفة الغرض الذي استُخدمت من أجله بيانات تواصلك.</li>
+            <li>طلب تصحيح أو تحديث بياناتك إذا طرأ عليها تغيير.</li>
+            <li>العدول عن رغبتك في التواصل في أي وقت.</li>
+            <li><strong>طلب حذف بياناتك نهائياً:</strong> عبر <a class="text-link" href="./index.html#contact">نموذج التواصل في الصفحة الرئيسية</a> مع كتابة عبارة <strong>«طلب حذف بياناتي»</strong> في حقل الوصف، وتُنفَّذ الإزالة فور الاستلام.</li>
+          </ul>
+        </section>
+
+        <section class="policy-card" id="security">
+          <div class="sec-row">
+            <span class="sec-num">05</span>
+            <h2>الأمان ومدة الاحتفاظ بالبيانات</h2>
+          </div>
+          <p>
+            يعمل الموقع عبر اتصال مشفّر بالكامل (<bdi dir="ltr" class="ltr-token">HTTPS / HSTS</bdi>) مع ترويسات أمان قياسية لحماية المتصفح ومنع التضمين أو القراءة غير المصرح بها، وتُحفظ المفاتيح البرمجية مشفّرة في إعدادات الخادم دون إظهارها في واجهة الموقع.
+          </p>
+          <p>
+            تُحتفظ ببيانات طلب التواصل فقط للمدة اللازمة لمتابعة الطلب والتنسيق معك، ثم تُحذف وتُتلف بشكل آمن عند انتفاء الحاجة منها أو عند طلبك ذلك.
+          </p>
+        </section>
+
+        <section class="policy-card" id="clients">
+          <div class="sec-row">
+            <span class="sec-num">06</span>
+            <h2>حماية بيانات المنشآت في الأنظمة المخصّصة عند التعاقد</h2>
+          </div>
+          <p>
+            عند تطوير نظام تشغيلي فعلي لمنشأتك، تكون <strong>المنشأة هي «جهة التحكم»</strong> صاحبة السيطرة الكاملة على بياناتها وقواعدها، ويُحدَّد مسار الاستضافة الأنسب لطبيعة البيانات قبل البدء:
+          </p>
+          <div class="paths-grid">
+            <div class="path-box">
+              <h3>التشغيل المحلي (المكتبي)</h3>
+              <p>تبقى جميع بيانات المنشأة والموظفين داخل جهاز المكتب وداخل المملكة بالكامل دون نقل خارج الحدود، مع كلمة مرور ونسخة احتياطية بضغطة زر.</p>
+            </div>
+            <div class="path-box">
+              <h3>التشغيل السحابي (على حساب المنشأة)</h3>
+              <p>يُنشأ مباشرة على حساب منشأتك — إما على سحابة داخل المملكة للبيانات الشخصية الحساسة، أو بتطبيق مبدأ الحد الأدنى من البيانات — مع صلاحيات دخول وتشفير وإمكانية الحذف الآمن.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="callout-note">
+        <p>
+          <strong>تنويه:</strong> تهدف هذه الصفحة لتوضيح الممارسات التقنية والشفافية لعملاء وزوار الموقع، ولا تُعدّ استشارة قانونية رسمية. للاستفسار عن الخصوصية أو طلب حذف بياناتك يمكنك التواصل مباشرة عبر النموذج.
+        </p>
+        <a class="btn btn-pine" href="./index.html#contact">الانتقال إلى نموذج التواصل ←</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    حلول تشغيل رقمية مخصّصة • تعاون عن بُعد لجميع مناطق المملكة وحضوري في الرياض ومحافظاتها • <a href="./index.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">الصفحة الرئيسية</a>
+  </footer>
+</body>
+</html>

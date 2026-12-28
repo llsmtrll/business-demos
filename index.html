@@ -1112,7 +1112,7 @@
               </div>
               <div class="privacy-line">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>تُرسل رسالتك عبر اتصال مشفّر (<bdi dir="ltr" class="ltr-token">HTTPS</bdi>) مع فحص للحماية من الإرسال الآلي، وتُعالَج عبر خدمة تسليم رسائل خارجية (<bdi dir="ltr" class="ltr-token">Web3Forms</bdi>) لتصلنا مباشرة دون عرض بياناتك علناً.</span>
+                <span>تُرسل رسالتك عبر اتصال مشفّر (<bdi dir="ltr" class="ltr-token">HTTPS</bdi>) مع حماية خفية ضد الإرسال الآلي عبر <bdi dir="ltr" class="ltr-token">Cloudflare Turnstile</bdi> (<a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">ملحق خصوصية Turnstile</a>)، وتُعالَج عبر خدمة تسليم رسائل خارجية (<bdi dir="ltr" class="ltr-token">Web3Forms</bdi>) لتصلنا مباشرة دون عرض بياناتك علناً.</span>
               </div>
             </div>
 
@@ -1220,7 +1220,7 @@
               settled = true;
               resolve("");
             }
-          }, timeoutMs || 3500);
+          }, timeoutMs || 6000);
           turnstileResolvers.push(function (tok) {
             if (!settled) {
               settled = true;
@@ -1249,6 +1249,11 @@
             },
             "expired-callback": function () {
               turnstileTokenCache = "";
+              if (window.turnstile && turnstileWidgetId !== undefined) {
+                try {
+                  window.turnstile.reset(turnstileWidgetId);
+                } catch (_) {}
+              }
             },
             "error-callback": function () {
               turnstileTokenCache = "";
@@ -1375,7 +1380,7 @@
             if (!turnstileLoaded) {
               loadTurnstileScript(cfg.turnstileSiteKey);
             }
-            turnstileToken = await waitForTurnstileToken(3500);
+            turnstileToken = await waitForTurnstileToken(6000);
             if (!turnstileToken) {
               showStatus("يرجى إكمال التحقق الأمني قبل الإرسال.", false);
               return;

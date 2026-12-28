@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "compliance_radar_demo_v1";
+  const STORAGE_KEY = "compliance_radar_demo_v2";
   const CATEGORIES = ["العمالة والإقامات", "التراخيص والمنشأة", "المركبات والأسطول", "العقود والإيجارات"];
 
   function todayPlus(days) {
@@ -49,7 +49,7 @@
           id: "DOC-501",
           title: "إقامة ورخصة عمل فني تكييف (راجيش كومار)",
           category: "العمالة والإقامات",
-          ref: "2489123401",
+          ref: "24XX-XXXX-01",
           owner: "المعقّب",
           expiryDate: todayPlus(-3),
           renewalFee: 9600,
@@ -62,7 +62,7 @@
           id: "DOC-502",
           title: "شهادة سلامة الدفاع المدني للمستودع الرئيسي",
           category: "التراخيص والمنشأة",
-          ref: "CD-883412",
+          ref: "CD-XXXX02",
           owner: "مشرف السلامة",
           expiryDate: todayPlus(9),
           renewalFee: 2400,
@@ -75,7 +75,7 @@
           id: "DOC-503",
           title: "استمارة وفحص دوري — شاحنة دينا 1",
           category: "المركبات والأسطول",
-          ref: "أ ح د 4821",
+          ref: "أ ب ج XXXX",
           owner: "مشرف الأسطول",
           expiryDate: todayPlus(12),
           renewalFee: 1150,
@@ -88,7 +88,7 @@
           id: "DOC-504",
           title: "عقد إيجار الورشة والمستودع (إيجار)",
           category: "العقود والإيجارات",
-          ref: "EJ-904512",
+          ref: "EJ-XXXX04",
           owner: "المحاسب",
           expiryDate: todayPlus(18),
           renewalFee: 28000,
@@ -101,7 +101,7 @@
           id: "DOC-505",
           title: "التأمين الطبي الجماعي للعمالة (14 موظفاً)",
           category: "العمالة والإقامات",
-          ref: "MED-33109",
+          ref: "MED-XXXX05",
           owner: "الموارد البشرية",
           expiryDate: todayPlus(21),
           renewalFee: 19600,
@@ -114,7 +114,7 @@
           id: "DOC-506",
           title: "رخصة بلدي للمقر الرئيسي",
           category: "التراخيص والمنشأة",
-          ref: "BLD-440281",
+          ref: "BLD-XXXX06",
           owner: "المعقّب",
           expiryDate: todayPlus(28),
           renewalFee: 3200,
@@ -127,7 +127,7 @@
           id: "DOC-507",
           title: "شهادة الزكاة والضريبة والجمارك",
           category: "التراخيص والمنشأة",
-          ref: "ZT-771029",
+          ref: "ZT-XXXX07",
           owner: "المحاسب",
           expiryDate: todayPlus(42),
           renewalFee: 0,
@@ -140,7 +140,7 @@
           id: "DOC-508",
           title: "وثيقة تأمين مركبات الأسطول (4 مركبات)",
           category: "المركبات والأسطول",
-          ref: "INS-66230",
+          ref: "INS-XXXX08",
           owner: "مشرف الأسطول",
           expiryDate: todayPlus(55),
           renewalFee: 8400,
@@ -153,7 +153,7 @@
           id: "DOC-509",
           title: "السجل التجاري الرئيسي للمنشأة",
           category: "التراخيص والمنشأة",
-          ref: "1010XXXXXX",
+          ref: "1010-XXXX-XX",
           owner: "الإدارة",
           expiryDate: todayPlus(140),
           renewalFee: 1200,

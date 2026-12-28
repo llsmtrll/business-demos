@@ -1,0 +1,26 @@
+{
+  "name": "المشاريع والمستخلصات ورقابة التكلفة",
+  "short_name": "المشاريع والتكلفة",
+  "description": "نموذج تفاعلي لرقابة تكلفة المشاريع، المستخلصات التراكمية، محجوز الضمان، وتوقيت ضريبة القيمة المضافة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/projects-costing/index.html",
+  "scope": "/projects-costing/",
+  "display": "standalone",
+  "theme_color": "#0F4C3A",
+  "background_color": "#F7F6F2",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

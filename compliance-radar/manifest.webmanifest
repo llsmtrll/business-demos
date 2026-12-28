@@ -1,0 +1,26 @@
+{
+  "name": "رادار الالتزامات والتجديدات",
+  "short_name": "رادار الالتزامات",
+  "description": "نموذج تفاعلي لمتابعة الإقامات والرخص والمركبات بالتاريخ الهجري (أم القرى) والميلادي وميزانية التجديدات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/compliance-radar/index.html",
+  "scope": "/compliance-radar/",
+  "display": "standalone",
+  "theme_color": "#0F4C3A",
+  "background_color": "#F7F6F2",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

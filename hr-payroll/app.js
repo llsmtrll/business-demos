@@ -256,7 +256,7 @@
       return `
         <div class="bar-row">
           <div class="bar-meta"><span>${escapeHtml(d)}</span><span class="num"><strong>${fmtSARHtml(sum)}</strong></span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#6d28d9"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#0F4C3A"></div></div>
         </div>`;
     }).join("");
 

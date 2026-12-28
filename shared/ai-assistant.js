@@ -3,60 +3,124 @@
 
   const DEFAULT_WEB3FORMS_KEY = "adbb0009-1ddd-4cac-a6a7-47255236b169";
   const CHAT_ENDPOINT = "/api/chat";
-  const MAX_HISTORY = 12;
+  const MAX_HISTORY = 16;
+  const STORAGE_HIST_KEY = "ai_assistant_history_v1";
+  const STORAGE_STATE_KEY = "ai_assistant_state_v1";
+  const CONTACT_FLAG_KEY = "ai_assistant_contact_submitted_v1";
 
   let isOpen = false;
   let isBusy = false;
   let history = [];
   let sentContacts = new Set();
+  let contactSubmitted = false;
   let lastDetectedCity = "";
   let contactCfg = null;
   let launchedAt = Date.now();
 
+  function isContactSubmitted() {
+    if (contactSubmitted || sentContacts.size > 0) return true;
+    try {
+      return sessionStorage.getItem(CONTACT_FLAG_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function saveSession() {
+    try {
+      sessionStorage.setItem(STORAGE_HIST_KEY, JSON.stringify(history.slice(-MAX_HISTORY)));
+      sessionStorage.setItem(STORAGE_STATE_KEY, JSON.stringify({
+        contactSubmitted: isContactSubmitted(),
+        city: lastDetectedCity
+      }));
+    } catch (_) {}
+  }
+
+  function markContactSubmitted() {
+    contactSubmitted = true;
+    try {
+      sessionStorage.setItem(CONTACT_FLAG_KEY, "1");
+    } catch (_) {}
+    saveSession();
+  }
+
+  function loadSession() {
+    try {
+      const rawHist = sessionStorage.getItem(STORAGE_HIST_KEY);
+      if (rawHist) {
+        const parsed = JSON.parse(rawHist);
+        if (Array.isArray(parsed)) {
+          history = parsed
+            .filter(function (m) {
+              return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim();
+            })
+            .slice(-MAX_HISTORY)
+            .map(function (m) { return { role: m.role, content: m.content.trim().slice(0, 600) }; });
+        }
+      }
+      const rawState = sessionStorage.getItem(STORAGE_STATE_KEY);
+      if (rawState) {
+        const st = JSON.parse(rawState);
+        if (st && typeof st === "object") {
+          if (st.contactSubmitted) contactSubmitted = true;
+          if (typeof st.city === "string" && st.city.trim()) lastDetectedCity = st.city.trim().slice(0, 40);
+        }
+      }
+      if (sessionStorage.getItem(CONTACT_FLAG_KEY) === "1") {
+        contactSubmitted = true;
+      }
+    } catch (_) {}
+  }
+
+  loadSession();
+
   const STYLES = `
     .ai-fab {
       position: fixed;
-      left: 20px;
-      bottom: 20px;
+      left: 22px;
+      bottom: 22px;
       z-index: 950;
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      padding: 12px 18px;
+      gap: 8px;
+      padding: 9px 18px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: linear-gradient(135deg, #0f2942 0%, #0d9488 100%);
-      color: #fff;
+      border: 1px solid #E2DDD3;
+      background: #FFFFFF;
+      color: #121820;
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 12px 30px rgba(15, 41, 66, 0.34);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 4px 14px rgba(18, 24, 32, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
-    .ai-fab:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(15, 41, 66, 0.42); }
+    .ai-fab:hover {
+      transform: translateY(-1px);
+      border-color: #C9C3B6;
+      box-shadow: 0 6px 18px rgba(18, 24, 32, 0.12);
+    }
     .ai-fab-dot {
-      width: 9px;
-      height: 9px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.25);
+      background: #0F4C3A;
       flex-shrink: 0;
     }
     .ai-drawer {
       position: fixed;
-      left: 20px;
-      bottom: 80px;
+      left: 22px;
+      bottom: 74px;
       top: auto;
       z-index: 960;
       width: 392px;
       max-width: calc(100vw - 20px);
-      height: min(560px, calc(100dvh - 96px));
-      max-height: min(560px, calc(100dvh - 96px));
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 20px;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      height: min(560px, calc(100dvh - 94px));
+      max-height: min(560px, calc(100dvh - 94px));
+      background: #FFFFFF;
+      border: 1px solid #E2DDD3;
+      border-radius: 16px;
+      box-shadow: 0 18px 44px rgba(18, 24, 32, 0.14);
       display: none;
       flex-direction: column;
       overflow: hidden;
@@ -65,8 +129,8 @@
     }
     .ai-drawer.open { display: flex; }
     .ai-head {
-      background: linear-gradient(135deg, #0f2942 0%, #134e4a 100%);
-      color: #fff;
+      background: #121820;
+      color: #FFFFFF;
       padding: 12px 14px;
       display: flex;
       align-items: center;
@@ -85,8 +149,10 @@
     .ai-avatar {
       width: 34px;
       height: 34px;
-      border-radius: 10px;
-      background: rgba(255,255,255,0.14);
+      border-radius: 9px;
+      background: #1A222C;
+      border: 1px solid rgba(200, 155, 84, 0.45);
+      color: #C89B54;
       display: grid;
       place-items: center;
       flex-shrink: 0;
@@ -101,7 +167,7 @@
     }
     .ai-head-sub {
       font-size: 0.71rem;
-      color: rgba(255,255,255,0.84);
+      color: rgba(247, 246, 242, 0.78);
       display: flex;
       align-items: center;
       gap: 5px;
@@ -111,11 +177,11 @@
     }
     .ai-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .ai-visit-topbtn {
-      background: rgba(20, 184, 166, 0.25);
-      color: #ccfbf1;
-      border: 1px solid rgba(94, 234, 212, 0.45);
+      background: #0F4C3A;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
-      padding: 5px 10px;
+      padding: 5px 11px;
       font-size: 0.73rem;
       font-weight: 700;
       font-family: inherit;
@@ -123,25 +189,25 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .ai-visit-topbtn:hover { background: rgba(20, 184, 166, 0.4); }
+    .ai-visit-topbtn:hover { background: #0B3A2C; }
     .ai-close {
-      background: rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.1);
       border: none;
-      color: #fff;
+      color: #FFFFFF;
       width: 30px;
       height: 30px;
-      border-radius: 9px;
+      border-radius: 8px;
       font-size: 1.2rem;
       line-height: 1;
       cursor: pointer;
       flex-shrink: 0;
     }
-    .ai-close:hover { background: rgba(255,255,255,0.22); }
+    .ai-close:hover { background: rgba(255,255,255,0.18); }
     .ai-body {
       flex: 1;
       overflow-y: auto;
       padding: 13px;
-      background: #f8fafc;
+      background: #F7F6F2;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -149,7 +215,7 @@
     .ai-msg {
       max-width: 89%;
       padding: 10px 13px;
-      border-radius: 14px;
+      border-radius: 12px;
       font-size: 0.87rem;
       line-height: 1.6;
       white-space: pre-wrap;
@@ -157,37 +223,37 @@
     }
     .ai-msg.bot {
       align-self: flex-start;
-      background: #ffffff;
-      color: #0f172a;
-      border: 1px solid #e2e8f0;
+      background: #FFFFFF;
+      color: #121820;
+      border: 1px solid #E2DDD3;
       border-bottom-right-radius: 4px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 1px 2px rgba(18, 24, 32, 0.04);
     }
     .ai-msg.user {
       align-self: flex-end;
-      background: #0f2942;
-      color: #ffffff;
+      background: #121820;
+      color: #FFFFFF;
       border-bottom-left-radius: 4px;
     }
     .ai-msg.ok-card {
       align-self: stretch;
       max-width: 100%;
-      background: #ecfdf5;
-      border: 1px solid #6ee7b7;
-      color: #065f46;
+      background: #E8F1EE;
+      border: 1px solid rgba(15, 76, 58, 0.25);
+      color: #0F4C3A;
       font-weight: 600;
       font-size: 0.83rem;
     }
     .ai-msg.warn-card {
       align-self: stretch;
       max-width: 100%;
-      background: #fef3c7;
-      border: 1px solid #fcd34d;
-      color: #92400e;
+      background: #F6EFE4;
+      border: 1px solid #DFCFAF;
+      color: #7A5322;
       font-size: 0.82rem;
     }
     .ai-msg.typing {
-      color: #475569;
+      color: #66707D;
       font-style: italic;
       display: inline-flex;
       align-items: center;
@@ -198,26 +264,26 @@
       margin-top: 6px;
       font-size: 0.67rem;
       font-weight: 600;
-      color: #0f766e;
-      background: #ccfbf1;
+      color: #0F4C3A;
+      background: #E8F1EE;
       padding: 1px 7px;
       border-radius: 999px;
     }
     .ai-book-card {
       align-self: stretch;
-      background: #ffffff;
-      border: 1.5px solid #0d9488;
-      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1.5px solid #0F4C3A;
+      border-radius: 12px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.1);
+      box-shadow: 0 4px 14px rgba(18, 24, 32, 0.06);
     }
     .ai-book-title {
       font-size: 0.84rem;
       font-weight: 700;
-      color: #0f2942;
+      color: #121820;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -225,7 +291,7 @@
     }
     .ai-book-sub {
       font-size: 0.72rem;
-      color: #64748b;
+      color: #66707D;
       margin-top: -4px;
     }
     .ai-book-field {
@@ -236,47 +302,47 @@
     .ai-book-field label {
       font-size: 0.73rem;
       font-weight: 600;
-      color: #334155;
+      color: #3B4450;
     }
     .ai-book-field input {
       width: 100%;
       box-sizing: border-box;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
+      border: 1px solid #E2DDD3;
+      border-radius: 8px;
       padding: 8px 10px;
       font-family: inherit;
       font-size: 0.84rem;
-      color: #0f172a;
-      background: #f8fafc;
+      color: #121820;
+      background: #F7F6F2;
       outline: none;
     }
     .ai-book-field input[dir="ltr"] { text-align: right; }
     .ai-book-field input:focus {
-      border-color: #0d9488;
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+      border-color: #0F4C3A;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(15, 76, 58, 0.12);
     }
     .ai-book-err {
       font-size: 0.74rem;
       font-weight: 600;
-      color: #b91c1c;
+      color: #9F1D1D;
       display: none;
     }
     .ai-book-err.show { display: block; }
     .ai-book-submit {
       width: 100%;
       border: none;
-      border-radius: 10px;
+      border-radius: 8px;
       padding: 10px 12px;
-      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
-      color: #fff;
+      background: #0F4C3A;
+      color: #FFFFFF;
       font-family: inherit;
       font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s ease;
+      transition: background 0.15s ease;
     }
-    .ai-book-submit:hover { opacity: 0.94; }
+    .ai-book-submit:hover { background: #0B3A2C; }
     .ai-book-submit:disabled { opacity: 0.55; cursor: not-allowed; }
     .ai-chips {
       display: flex;
@@ -286,9 +352,9 @@
       max-width: 96%;
     }
     .ai-chip {
-      border: 1px solid #0d9488;
-      background: #ffffff;
-      color: #0f766e;
+      border: 1px solid #0F4C3A;
+      background: #FFFFFF;
+      color: #0F4C3A;
       border-radius: 999px;
       padding: 6px 11px;
       font-family: inherit;
@@ -297,16 +363,16 @@
       cursor: pointer;
       transition: background 0.14s ease, color 0.14s ease;
     }
-    .ai-chip:hover { background: #0d9488; color: #fff; }
+    .ai-chip:hover { background: #0F4C3A; color: #FFFFFF; }
     .ai-chip.primary {
-      background: #0d9488;
-      color: #fff;
-      border-color: #0f766e;
+      background: #0F4C3A;
+      color: #FFFFFF;
+      border-color: #0F4C3A;
     }
-    .ai-chip.primary:hover { background: #0f766e; }
+    .ai-chip.primary:hover { background: #0B3A2C; }
     .ai-foot {
-      border-top: 1px solid #e2e8f0;
-      background: #fff;
+      border-top: 1px solid #E2DDD3;
+      background: #FFFFFF;
       padding: 10px;
       display: flex;
       gap: 8px;
@@ -315,52 +381,52 @@
     }
     .ai-input {
       flex: 1;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
+      border: 1px solid #E2DDD3;
+      border-radius: 9px;
       padding: 9px 12px;
       font-family: inherit;
       font-size: 0.88rem;
       line-height: 1.45;
-      color: #0f172a;
-      background: #f8fafc;
+      color: #121820;
+      background: #F7F6F2;
       resize: none;
       max-height: 92px;
       min-height: 40px;
       outline: none;
     }
     .ai-input:focus {
-      border-color: #0d9488;
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+      border-color: #0F4C3A;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(15, 76, 58, 0.12);
     }
     .ai-send {
       width: 40px;
       height: 40px;
-      border-radius: 12px;
+      border-radius: 9px;
       border: none;
-      background: #0d9488;
-      color: #fff;
+      background: #0F4C3A;
+      color: #FFFFFF;
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
       transition: background 0.14s ease, opacity 0.14s ease;
     }
-    .ai-send:hover { background: #0f766e; }
+    .ai-send:hover { background: #0B3A2C; }
     .ai-send:disabled { opacity: 0.55; cursor: not-allowed; }
     .ai-note {
       font-size: 0.68rem;
-      color: #64748b;
+      color: #66707D;
       text-align: center;
       padding: 0 10px 7px;
-      background: #fff;
+      background: #FFFFFF;
       flex-shrink: 0;
     }
     @media (max-width: 520px) {
-      .ai-fab { left: 12px; bottom: 12px; padding: 10px 14px; font-size: 0.82rem; }
-      .ai-drawer { left: 10px; right: 10px; bottom: 66px; width: auto; max-width: none; height: calc(100dvh - 86px); max-height: 560px; border-radius: 18px; }
+      .ai-fab { left: 12px; bottom: 12px; padding: 8px 14px; font-size: 0.8rem; }
+      .ai-drawer { left: 10px; right: 10px; bottom: 62px; width: auto; max-width: none; height: calc(100dvh - 82px); max-height: 560px; border-radius: 14px; }
       .ai-head-title { font-size: 0.88rem; }
-      .ai-visit-topbtn { padding: 4px 9px; font-size: 0.7rem; }
+      .ai-visit-topbtn { padding: 4px 10px; font-size: 0.7rem; }
     }
   `;
 
@@ -463,14 +529,14 @@
   }
 
   function addInlineBookingCard(prefillCity) {
-    if (sentContacts.size > 0) return;
+    if (isContactSubmitted()) return;
     clearQuickChips();
     clearBookingCards();
 
     const cityVal = prefillCity || lastDetectedCity || "";
     const card = el("form", { class: "ai-book-card", id: "aiQuickBookForm", novalidate: "novalidate" });
 
-    card.appendChild(el("div", { class: "ai-book-title" }, "📅 بطاقة حجز زيارة / تواصل سريع"));
+    card.appendChild(el("div", { class: "ai-book-title" }, "بطاقة حجز زيارة / تواصل سريع"));
     card.appendChild(el("div", { class: "ai-book-sub" }, "يصل طلبك مع ملخص المحادثة مباشرة للفريق خلال ثوانٍ"));
 
     const fName = el("div", { class: "ai-book-field" });
@@ -537,7 +603,20 @@
       "bot",
       "حياكم الله! أنا المساعد الذكي لمنظومة الحلول الرقمية المخصّصة.\n\nاسألني أي سؤال بحرية عن أنظمتنا أو احجز زيارة سريعة لمنشأتكم:"
     );
-    showDefaultChips();
+    if (history.length > 0) {
+      history.forEach(function (m) {
+        addMessage(m.role === "user" ? "user" : "bot", m.content);
+      });
+      if (!isContactSubmitted()) {
+        addChips([
+          { label: "حجز زيارة سريعة لمنشأتي", primary: true, onClick: openBookingFlow }
+        ]);
+      }
+      return;
+    }
+    if (!isContactSubmitted()) {
+      showDefaultChips();
+    }
   }
 
   function showDefaultChips() {
@@ -545,12 +624,12 @@
       { label: "من أنتم وماذا تقدمون؟", onClick: function () { sendAiMessage("من أنتم وماذا تقدمون؟"); } },
       { label: "أبي أعرف أنسب نظام لمنشأتي", onClick: function () { sendAiMessage("أبي أعرف أنسب نظام لمنشأتي"); } },
       { label: "هل تركّبون مثل هذا المساعد لمنشأتي؟", onClick: function () { sendAiMessage("هل تركّبون مثل هذا المساعد الذكي لموقعي أو واتساب منشأتي؟"); } },
-      { label: "📅 حجز زيارة سريعة لمنشأتي", primary: true, onClick: function () { openBookingFlow(); } }
+      { label: "حجز زيارة سريعة لمنشأتي", primary: true, onClick: function () { openBookingFlow(); } }
     ]);
   }
 
   function openBookingFlow() {
-    if (sentContacts.size > 0) {
+    if (isContactSubmitted()) {
       addMessage("bot", "تم استلام طلبكم مسبقاً وسنتواصل معكم قريباً بإذن الله لتأكيد الموعد.");
       return;
     }
@@ -628,6 +707,12 @@
 
       if (ok) {
         clearBookingCards();
+        history.push({
+          role: "assistant",
+          content: "تم استلام بيانات تواصلك وإرسالها للفريق بنجاح، وسنتواصل معك قريباً لتأكيد موعد الزيارة."
+        });
+        if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+        markContactSubmitted();
         const cityTxt = (leadCity && leadCity !== "غير محدد") ? " في " + leadCity : "";
         addMessage(
           "bot",
@@ -662,8 +747,13 @@
     addMessage("user", text);
     history.push({ role: "user", content: text });
     if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+    saveSession();
 
     const foundContact = extractContact(text);
+    if (foundContact) {
+      contactSubmitted = true;
+      saveSession();
+    }
 
     isBusy = true;
     sendBtn.disabled = true;
@@ -673,7 +763,13 @@
       const res = await fetch(CHAT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ messages: history })
+        body: JSON.stringify({
+          messages: history,
+          sessionContext: {
+            contactSubmitted: isContactSubmitted(),
+            city: lastDetectedCity
+          }
+        })
       });
       const data = await res.json().catch(function () { return {}; });
       typing.remove();
@@ -689,15 +785,16 @@
 
       history.push({ role: "assistant", content: reply });
       if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+      saveSession();
       addMessage("bot", reply, "", badge);
 
       if (foundContact) {
         await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
-      } else if (data && data.showBookingCard && sentContacts.size === 0) {
+      } else if (data && data.showBookingCard && !isContactSubmitted()) {
         addInlineBookingCard(lastDetectedCity);
-      } else if (sentContacts.size === 0) {
+      } else if (!isContactSubmitted()) {
         addChips([
-          { label: "📅 حجز زيارة سريعة لمنشأتي", primary: true, onClick: openBookingFlow }
+          { label: "حجز زيارة سريعة لمنشأتي", primary: true, onClick: openBookingFlow }
         ]);
       }
     } catch (_) {
@@ -708,7 +805,7 @@
       );
       if (foundContact) {
         await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
-      } else if (sentContacts.size === 0) {
+      } else if (!isContactSubmitted()) {
         addInlineBookingCard(lastDetectedCity);
       }
     } finally {
@@ -729,10 +826,9 @@
   function buildWidget() {
     injectStyles();
 
-    const fab = el("button", { type: "button", class: "ai-fab", id: "aiAssistantFab", "aria-label": "فتح المساعد الذكي" });
+    const fab = el("button", { type: "button", class: "ai-fab", id: "aiAssistantFab", "aria-label": "فتح المساعد السريع" });
     fab.appendChild(el("span", { class: "ai-fab-dot" }));
-    fab.appendChild(createSvg(["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"]));
-    fab.appendChild(el("span", null, "اسأل المساعد الذكي"));
+    fab.appendChild(el("span", null, "مساعد سريع"));
     fab.addEventListener("click", function () {
       if (isOpen) closeAssistant();
       else openAssistant("chat");
@@ -747,14 +843,14 @@
     const titles = el("div", { class: "ai-head-titles" });
     titles.appendChild(el("div", { class: "ai-head-title" }, "المساعد الذكي"));
     const sub = el("div", { class: "ai-head-sub" });
-    sub.appendChild(el("span", { class: "ai-fab-dot", style: "width:7px;height:7px;" }));
-    sub.appendChild(document.createTextNode("مدعوم بالذكاء الاصطناعي • متاح الآن"));
+    sub.appendChild(el("span", { class: "ai-fab-dot", style: "width:7px;height:7px;background:#2D8A6B;" }));
+    sub.appendChild(document.createTextNode("متاح الآن • رد مباشر"));
     titles.appendChild(sub);
     info.appendChild(av);
     info.appendChild(titles);
 
     const actions = el("div", { class: "ai-head-actions" });
-    const visitBtn = el("button", { type: "button", class: "ai-visit-topbtn" }, "📅 حجز زيارة");
+    const visitBtn = el("button", { type: "button", class: "ai-visit-topbtn" }, "حجز زيارة");
     visitBtn.addEventListener("click", function () {
       if (!isBusy) openBookingFlow();
     });

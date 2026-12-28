@@ -554,7 +554,7 @@
       return `
         <div class="bar-row">
           <div class="bar-meta"><span>${escapeHtml(t.name)} (${escapeHtml(t.specialty)})</span><span class="num"><strong>${arCount(count, "أمر واحد", "أمران", "أوامر", "أمراً")}</strong></span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#0d9488"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#0F4C3A"></div></div>
         </div>`;
     }).join("");
   }

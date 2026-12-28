@@ -243,7 +243,7 @@
           ${hijri ? `<div class="nowrap" style="font-size:0.76rem;color:var(--indigo)">${escapeHtml(hijri)}</div>` : ""}
         </div>
       </div>
-      ${b.iban ? `<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--indigo-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
+      ${b.iban ? `<div style="background:#E8F1EE;border:1px solid rgba(15,76,58,0.22);border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--indigo-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
   }
 
   function renderLogoPreview(url) {
@@ -423,7 +423,7 @@
       </div>`;
 
     const totalExpAll = Math.max(1, state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0));
-    const catColors = ["#4338ca", "#0d9488", "#d97706", "#2563eb", "#dc2626"];
+    const catColors = ["#0F4C3A", "#2D6A56", "#9A6B2F", "#B47B38", "#9F1D1D"];
     document.getElementById("costCategoryBars").innerHTML = COST_CATS.map((cat, idx) => {
       const sum = state.expenses.filter((e) => e.category === cat).reduce((s, e) => s + Number(e.amount || 0), 0);
       const pct = Math.round((sum / totalExpAll) * 100);
@@ -640,7 +640,7 @@
           <div class="print-row"><strong>الوعاء الخاضع للضريبة:</strong><span class="num">${fmtExactHtml(t.taxable)}</span></div>
           <div class="print-row"><strong>الضريبة (${ltrHtml(Math.round(c.vatRate * 100) + "%")}):</strong><span class="num">${fmtExactHtml(t.vat)}</span></div>
         </div>
-        <div style="background:#eef2ff;border-right:4px solid var(--indigo);padding:12px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center">
+        <div style="background:#E8F1EE;border-right:4px solid var(--indigo);padding:12px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center">
           <strong style="color:var(--navy)">صافي المستحق للصرف:</strong>
           <strong class="num" style="font-size:1.2rem;color:var(--indigo)">${fmtExactHtml(t.net)}</strong>
         </div>

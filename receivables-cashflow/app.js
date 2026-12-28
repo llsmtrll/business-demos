@@ -343,7 +343,7 @@
           ${hijri ? `<div class="nowrap" style="font-size:0.76rem;color:var(--emerald-dark)">${escapeHtml(hijri)}</div>` : ""}
         </div>
       </div>
-      ${b.iban ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--emerald-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
+      ${b.iban ? `<div style="background:#E8F1EE;border:1px solid rgba(15,76,58,0.22);border-radius:8px;padding:7px 12px;font-size:0.8rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px"><strong style="color:var(--emerald-dark)">الآيبان البنكي للتحويل:</strong><span class="num">${ltrHtml(b.iban)}</span></div>` : ""}`;
   }
 
   function renderLogoPreview(url) {

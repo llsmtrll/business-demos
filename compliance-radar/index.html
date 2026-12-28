@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رادار الالتزامات والتجديدات والأسطول | نموذج تطبيقي مخصص</title>
+  <title>رادار الالتزامات والتجديدات والأسطول | نظام تطبيقي مخصص</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,7 +15,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
+        <div class="brand-logo" id="brandLogoBox" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="M12 8v4"/>
@@ -23,8 +23,8 @@
           </svg>
         </div>
         <div>
-          <h1>رادار الالتزامات</h1>
-          <span>التراخيص والعمالة والأسطول</span>
+          <h1 id="brandTitleText">رادار الالتزامات</h1>
+          <span id="brandSubText">التراخيص والعمالة والأسطول</span>
         </div>
       </div>
 
@@ -62,10 +62,15 @@
           </button>
           <div>
             <h2 id="pageTitle">رادار المخاطر والالتزامات</h2>
-            <div class="topbar-sub">مثال تطبيقي لتفادي الغرامات وإيقاف الخدمات — يُخصّص باسم وهيكلة منشأتك</div>
+            <div class="topbar-sub" id="topbarBrandSub">مثال تطبيقي لتفادي الغرامات وإيقاف الخدمات — يُخصّص باسم وهيكلة منشأتك</div>
+            <div class="topbar-date" id="topbarDateBadge"></div>
           </div>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-brand" id="openBrandingBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>تخصيص باسم منشأتك</span>
+          </button>
           <button class="btn btn-secondary" id="exportCsvBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>تصدير Excel</span>
@@ -103,13 +108,13 @@
               <button class="btn btn-secondary btn-sm" id="openExecReportBtn">طباعة تقرير الامتثال (PDF)</button>
             </div>
             <div class="table-wrap">
-              <table>
+              <table class="mobile-cards-table">
                 <thead>
                   <tr>
                     <th>الوثيقة / الأصل</th>
                     <th>القطاع</th>
                     <th>المسؤول</th>
-                    <th>تاريخ الانتهاء</th>
+                    <th>تاريخ الانتهاء (ميلادي / هجري)</th>
                     <th>مستوى الخطر</th>
                     <th>رسوم التجديد</th>
                     <th>إجراء سريع</th>
@@ -148,13 +153,13 @@
           <div class="panel">
             <div class="panel-header"><h3>سجل الوثائق والتجديدات (<span class="num" id="filteredCount">0</span>)</h3></div>
             <div class="table-wrap">
-              <table>
+              <table class="mobile-cards-table">
                 <thead>
                   <tr>
                     <th>الوثيقة / الأصل</th>
                     <th>القطاع</th>
                     <th>المسؤول</th>
-                    <th>تاريخ الانتهاء</th>
+                    <th>تاريخ الانتهاء (ميلادي / هجري)</th>
                     <th>مستوى الخطر</th>
                     <th>رسوم التجديد / الغرامة</th>
                     <th>حالة الإجراء</th>
@@ -167,20 +172,31 @@
           </div>
         </section>
 
-        <!-- View 3: 60-Day Budget & Executive Brief -->
+        <!-- View 3: 60-Day Budget, Hijri Timeline & Executive Brief -->
         <section class="view" id="view-budget">
           <div class="budget-hero" id="budgetSummary"></div>
 
           <div class="panel">
             <div class="panel-header">
-              <h3>تفصيل ميزانية التجديدات ومخاطر الغرامات حسب القطاع (60 يوماً)</h3>
+              <h3>تقويم التجديدات القادمة (هجري وميلادي — 60 يوماً)</h3>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn btn-secondary btn-sm" id="copyOfficerListBtn">نسخ مهام المعقّب للواتساب</button>
-                <button class="btn btn-primary btn-sm" id="budgetPrintBtn">معاينة وطباعة التقرير (PDF)</button>
+                <button class="btn btn-wa btn-sm" id="budgetOpenWaBtn" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <span>فتح مهام المعقّب في واتساب</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" id="copyOfficerListBtn" type="button">نسخ مهام المعقّب</button>
               </div>
             </div>
+            <div class="panel-body" id="renewalTimeline"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>تفصيل ميزانية التجديدات ومخاطر الغرامات حسب القطاع (60 يوماً)</h3>
+              <button class="btn btn-primary btn-sm" id="budgetPrintBtn" type="button">معاينة وطباعة التقرير (PDF)</button>
+            </div>
             <div class="table-wrap">
-              <table>
+              <table class="mobile-cards-table">
                 <thead>
                   <tr>
                     <th>القطاع</th>
@@ -196,6 +212,53 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- Modal: Company Branding -->
+  <div class="modal-backdrop" id="brandingModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="brandingModalTitle">
+      <div class="modal-header">
+        <h3 id="brandingModalTitle">تخصيص النظام باسم وشعار منشأتك</h3>
+        <button class="close-btn" data-close="brandingModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="brandingForm">
+        <div class="modal-body">
+          <p class="cell-sub">يُحفظ التخصيص محلياً في متصفحك فقط ويظهر فوراً على الواجهة وتقرير الامتثال المطبوع <bdi dir="ltr">PDF</bdi>.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="brName">اسم المنشأة *</label>
+              <input class="input" id="brName" required placeholder="مثال: مجموعة سدير للتشغيل والصيانة" />
+            </div>
+            <div class="field">
+              <label for="brCr">رقم السجل التجاري</label>
+              <input class="input num" id="brCr" dir="ltr" placeholder="1010-XXXX-XX" />
+            </div>
+            <div class="field">
+              <label for="brVat">الرقم الضريبي (اختياري)</label>
+              <input class="input num" id="brVat" dir="ltr" placeholder="3XXXXXXXXXXXXXX" />
+            </div>
+            <div class="field">
+              <label for="brPhone">جوال المتابعة / الإدارة</label>
+              <input class="input num" id="brPhone" dir="ltr" placeholder="05X-XXX-XXXX" />
+            </div>
+            <div class="field full">
+              <label for="brLogoFile">شعار المنشأة (PNG / JPG — يُصغّر تلقائياً)</label>
+              <div class="logo-upload-row">
+                <div class="logo-preview-wrap" id="brLogoPreview">لا يوجد شعار</div>
+                <div style="display:grid;gap:8px;flex:1">
+                  <input class="input" id="brLogoFile" type="file" accept="image/*" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="clearLogoBtn" style="width:fit-content">إزالة الشعار</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="resetBrandingBtn">استعادة الافتراضي</button>
+          <button type="submit" class="btn btn-primary">حفظ وتطبيق الهوية</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -225,11 +288,15 @@
             </div>
             <div class="field">
               <label for="dcRef">رقم مرجعي (إقامة / لوحة / رخصة)</label>
-              <input class="input num" id="dcRef" dir="ltr" placeholder="24XXXXXX / أ ب ج 1234" />
+              <input class="input num" id="dcRef" dir="ltr" placeholder="24XX-XXXX / أ ب ج XXXX" />
             </div>
             <div class="field">
               <label for="dcOwner">المسؤول عن التجديد *</label>
               <input class="input" id="dcOwner" required placeholder="مثال: المعقّب / المحاسب / مشرف الأسطول" />
+            </div>
+            <div class="field">
+              <label for="dcOwnerPhone">جوال المسؤول عن التجديد</label>
+              <input class="input num" id="dcOwnerPhone" dir="ltr" placeholder="05X-XXX-XXXX" />
             </div>
             <div class="field">
               <label for="dcExpiry">تاريخ الانتهاء *</label>
@@ -237,11 +304,11 @@
             </div>
             <div class="field">
               <label for="dcFee">رسوم التجديد المتوقّعة (ر.س)</label>
-              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="dcFee" value="0" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" id="dcFee" value="0" />
             </div>
             <div class="field">
               <label for="dcPenalty">غرامة التأخير المقدّرة (ر.س)</label>
-              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" min="0" step="any" id="dcPenalty" value="0" />
+              <input class="input num" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" id="dcPenalty" value="0" />
             </div>
             <div class="field">
               <label for="dcStatus">حالة الإجراء</label>
@@ -251,7 +318,7 @@
                 <option value="مكتمل">مكتمل</option>
               </select>
             </div>
-            <div class="field" style="display:flex;align-items:center;gap:8px;padding-top:22px">
+            <div class="field full" style="display:flex;align-items:center;gap:8px;padding-top:4px">
               <input type="checkbox" id="dcSuspension" style="width:18px;height:18px;accent-color:var(--red)" />
               <label for="dcSuspension" style="margin:0;cursor:pointer;color:var(--red)">قد يسبّب إيقاف خدمات أو تعطيل عمل</label>
             </div>
@@ -277,7 +344,11 @@
         <button class="close-btn" data-close="printModal" aria-label="إغلاق">&times;</button>
       </div>
       <div class="modal-body" id="printContent"></div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="flex-wrap:wrap">
+        <button type="button" class="btn btn-wa" id="openModalWaBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>فتح في واتساب</span>
+        </button>
         <button type="button" class="btn btn-secondary" id="copyModalWaBtn">نسخ قائمة المهام للواتساب</button>
         <button type="button" class="btn btn-primary" id="doPrintBtn">طباعة / حفظ PDF</button>
       </div>

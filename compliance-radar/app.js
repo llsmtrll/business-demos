@@ -17,8 +17,16 @@
     }
   }, true);
 
-  const STORAGE_KEY = "compliance_radar_demo_v3";
+  const STORAGE_KEY = "compliance_radar_demo_v4";
   const CATEGORIES = ["العمالة والإقامات", "التراخيص والمنشأة", "المركبات والأسطول", "العقود والإيجارات"];
+  const DEFAULT_BRANDING = {
+    name: "اسم منشأتك",
+    cr: "1010-XXXX-XX",
+    vat: "",
+    phone: "05X-XXX-XXXX",
+    logoDataUrl: ""
+  };
+  const DEFAULT_LOGO_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>`;
 
   function todayPlus(days) {
     const d = new Date();
@@ -28,6 +36,18 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function formatHijri(isoStr) {
+    if (!isoStr) return "";
+    try {
+      const d = new Date(isoStr + "T12:00:00");
+      return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+        day: "numeric", month: "long", year: "numeric"
+      }).format(d);
+    } catch (_) {
+      return "";
+    }
   }
 
   function addMonths(dateStr, months) {
@@ -76,6 +96,7 @@
 
   function getSeedData() {
     return {
+      branding: { ...DEFAULT_BRANDING },
       docs: [
         {
           id: "DOC-501",
@@ -83,6 +104,7 @@
           category: "العمالة والإقامات",
           ref: "24XX-XXXX-01",
           owner: "المعقّب",
+          ownerPhone: "05X-XXX-0701",
           expiryDate: todayPlus(-3),
           renewalFee: 9600,
           penaltyEstimate: 1000,
@@ -96,6 +118,7 @@
           category: "التراخيص والمنشأة",
           ref: "CD-XXXX02",
           owner: "مشرف السلامة",
+          ownerPhone: "05X-XXX-0702",
           expiryDate: todayPlus(9),
           renewalFee: 2400,
           penaltyEstimate: 5000,
@@ -109,6 +132,7 @@
           category: "المركبات والأسطول",
           ref: "أ ب ج XXXX",
           owner: "مشرف الأسطول",
+          ownerPhone: "05X-XXX-0703",
           expiryDate: todayPlus(12),
           renewalFee: 1150,
           penaltyEstimate: 900,
@@ -122,6 +146,7 @@
           category: "العقود والإيجارات",
           ref: "EJ-XXXX04",
           owner: "المحاسب",
+          ownerPhone: "05X-XXX-0704",
           expiryDate: todayPlus(18),
           renewalFee: 28000,
           penaltyEstimate: 0,
@@ -135,6 +160,7 @@
           category: "العمالة والإقامات",
           ref: "MED-XXXX05",
           owner: "الموارد البشرية",
+          ownerPhone: "05X-XXX-0701",
           expiryDate: todayPlus(21),
           renewalFee: 19600,
           penaltyEstimate: 3000,
@@ -148,6 +174,7 @@
           category: "التراخيص والمنشأة",
           ref: "BLD-XXXX06",
           owner: "المعقّب",
+          ownerPhone: "05X-XXX-0701",
           expiryDate: todayPlus(28),
           renewalFee: 3200,
           penaltyEstimate: 2000,
@@ -161,6 +188,7 @@
           category: "التراخيص والمنشأة",
           ref: "ZT-XXXX07",
           owner: "المحاسب",
+          ownerPhone: "05X-XXX-0704",
           expiryDate: todayPlus(42),
           renewalFee: 0,
           penaltyEstimate: 1500,
@@ -174,6 +202,7 @@
           category: "المركبات والأسطول",
           ref: "INS-XXXX08",
           owner: "مشرف الأسطول",
+          ownerPhone: "05X-XXX-0703",
           expiryDate: todayPlus(55),
           renewalFee: 8400,
           penaltyEstimate: 0,
@@ -187,6 +216,7 @@
           category: "التراخيص والمنشأة",
           ref: "1010-XXXX-XX",
           owner: "الإدارة",
+          ownerPhone: "05X-XXX-0704",
           expiryDate: todayPlus(140),
           renewalFee: 1200,
           penaltyEstimate: 0,
@@ -199,6 +229,7 @@
   }
 
   let state = loadState();
+  let pendingLogoDataUrl = "";
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -206,7 +237,7 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2900);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 3100);
   }
 
   function loadState() {
@@ -214,7 +245,13 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.docs)) return parsed;
+        if (parsed && Array.isArray(parsed.docs)) {
+          parsed.branding = { ...DEFAULT_BRANDING, ...(parsed.branding || {}) };
+          parsed.docs.forEach((d) => {
+            if (!d.ownerPhone) d.ownerPhone = "";
+          });
+          return parsed;
+        }
       }
     } catch (_) {}
     const seed = getSeedData();
@@ -254,6 +291,83 @@
     return `<span class="money-val"><bdi dir="ltr">${sign}${Math.abs(v).toLocaleString("en-US")}</bdi>&nbsp;ر.س</span>`;
   };
   const ltrHtml = (v) => `<bdi dir="ltr" class="ltr-val">${escapeHtml(v)}</bdi>`;
+
+  function dualDateHtml(isoStr) {
+    const hijri = formatHijri(isoStr);
+    return `<div><div class="num">${ltrHtml(isoStr)}</div>${hijri ? `<div class="hijri-sub">${escapeHtml(hijri)}</div>` : ""}</div>`;
+  }
+
+  function openDirectWhatsapp(phone, text) {
+    const raw = String(phone || "").trim();
+    const hasMask = /[xX]/.test(raw);
+    const digits = raw.replace(/\D/g, "");
+    let waTarget = "";
+    if (!hasMask && digits.length >= 9) {
+      if (digits.startsWith("966")) waTarget = digits;
+      else if (digits.startsWith("05") && digits.length === 10) waTarget = "966" + digits.slice(1);
+      else if (digits.startsWith("5") && digits.length === 9) waTarget = "966" + digits;
+      else waTarget = digits;
+    }
+    const url = waTarget
+      ? `https://wa.me/${waTarget}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    if (!waTarget) {
+      showToast("تم فتح واتساب لاختيار جهة الاتصال (الرقم التجريبي مقنّع للخصوصية — أدخل رقماً حقيقياً للإرسال المباشر).");
+    }
+  }
+
+  function applyBrandingUI() {
+    const b = state.branding || DEFAULT_BRANDING;
+    const isCustom = b.name && b.name.trim() && b.name.trim() !== DEFAULT_BRANDING.name;
+    document.getElementById("brandTitleText").textContent = isCustom ? b.name.trim() : "رادار الالتزامات";
+    document.getElementById("brandSubText").textContent = isCustom ? "نظام الامتثال والتجديدات المخصّص" : "التراخيص والعمالة والأسطول";
+    document.getElementById("topbarBrandSub").textContent = isCustom
+      ? `مخصّص لـ ${b.name.trim()}${b.cr ? " • س.ت: " + b.cr : ""}`
+      : "مثال تطبيقي لتفادي الغرامات وإيقاف الخدمات — يُخصّص باسم وهيكلة منشأتك";
+
+    const logoBox = document.getElementById("brandLogoBox");
+    if (b.logoDataUrl) {
+      logoBox.innerHTML = `<img src="${b.logoDataUrl}" alt="شعار المنشأة" />`;
+    } else {
+      logoBox.innerHTML = DEFAULT_LOGO_SVG;
+    }
+
+    const today = todayPlus(0);
+    const hijri = formatHijri(today);
+    document.getElementById("topbarDateBadge").innerHTML = `${ltrHtml(today)}${hijri ? ` <span>•</span> <span>${escapeHtml(hijri)}</span>` : ""}`;
+  }
+
+  function renderLetterheadHtml(docTitle, docSub, docCode, docDate) {
+    const b = state.branding || DEFAULT_BRANDING;
+    const hijri = formatHijri(docDate);
+    const metaParts = [];
+    if (b.cr) metaParts.push(`<span>س.ت: ${ltrHtml(b.cr)}</span>`);
+    if (b.vat) metaParts.push(`<span>ضريبي: ${ltrHtml(b.vat)}</span>`);
+    if (b.phone) metaParts.push(`<span>جوال: ${ltrHtml(b.phone)}</span>`);
+    return `
+      <div class="print-head">
+        <div class="letterhead-brand">
+          ${b.logoDataUrl ? `<img class="letterhead-logo" src="${b.logoDataUrl}" alt="شعار المنشأة" />` : ""}
+          <div>
+            <h2 style="color:var(--navy);font-size:1.22rem">${escapeHtml(b.name || DEFAULT_BRANDING.name)} — ${escapeHtml(docTitle)}</h2>
+            <p style="font-size:0.8rem;color:var(--muted)">${escapeHtml(docSub)}</p>
+            ${metaParts.length ? `<div class="letterhead-meta">${metaParts.join(" • ")}</div>` : ""}
+          </div>
+        </div>
+        <div style="text-align:left">
+          <div class="num" style="font-size:1.02rem;font-weight:700;color:var(--amber-dark)">${ltrHtml(docCode)}</div>
+          <div class="num" style="font-size:0.78rem;color:var(--muted)">${ltrHtml(docDate)}</div>
+          ${hijri ? `<div style="font-size:0.76rem;color:var(--amber-dark)">${escapeHtml(hijri)}</div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  function renderLogoPreview(url) {
+    const prev = document.getElementById("brLogoPreview");
+    if (url) prev.innerHTML = `<img src="${url}" alt="معاينة الشعار" />`;
+    else prev.textContent = "لا يوجد شعار";
+  }
 
   const isOpenDoc = (doc) => doc.status !== "مكتمل";
 
@@ -385,7 +499,7 @@
         <div class="alert-item ${daysUntil(d.expiryDate) < 0 || d.suspensionRisk ? "danger" : ""}">
           <div>
             <div class="cell-title">${escapeHtml(d.title)}</div>
-            <div class="cell-sub">${escapeHtml(d.owner)} • ${ltrHtml(d.expiryDate)} ${d.suspensionRisk ? "• خطر إيقاف خدمات" : ""}</div>
+            <div class="cell-sub">${escapeHtml(d.owner)} • ${ltrHtml(d.expiryDate)} (${escapeHtml(formatHijri(d.expiryDate))}) ${d.suspensionRisk ? "• خطر إيقاف خدمات" : ""}</div>
           </div>
           <button class="btn btn-primary btn-sm" data-renew="${escapeHtml(d.id)}" data-renew-months="${defMonths}">تجديد ${monthsLabel(defMonths)}</button>
         </div>`;
@@ -397,13 +511,18 @@
       const defMonths = defaultRenewMonths(d);
       return `
       <tr>
-        <td><div class="cell-title">${escapeHtml(d.title)}</div><div class="cell-sub num">${ltrHtml(d.ref || "—")}</div></td>
-        <td>${escapeHtml(d.category)}</td>
-        <td>${escapeHtml(d.owner)}</td>
-        <td class="num">${ltrHtml(d.expiryDate)}</td>
-        <td>${riskBadge(d)}${isOpenDoc(d) && d.suspensionRisk && daysUntil(d.expiryDate) <= 30 ? `<span class="badge b-expired" style="margin-right:4px">إيقاف خدمات</span>` : ""}</td>
-        <td class="num">${fmtSARHtml(d.renewalFee)}</td>
-        <td><button class="btn btn-secondary btn-sm" data-renew="${escapeHtml(d.id)}" data-renew-months="${defMonths}">تجديد ${monthsLabel(defMonths)}</button></td>
+        <td data-label="الوثيقة / الأصل"><div><div class="cell-title">${escapeHtml(d.title)}</div><div class="cell-sub num">${ltrHtml(d.ref || "—")}</div></div></td>
+        <td data-label="القطاع">${escapeHtml(d.category)}</td>
+        <td data-label="المسؤول">${escapeHtml(d.owner)}</td>
+        <td data-label="تاريخ الانتهاء">${dualDateHtml(d.expiryDate)}</td>
+        <td data-label="مستوى الخطر"><div>${riskBadge(d)}${isOpenDoc(d) && d.suspensionRisk && daysUntil(d.expiryDate) <= 30 ? `<span class="badge b-expired" style="margin-right:4px">إيقاف خدمات</span>` : ""}</div></td>
+        <td data-label="رسوم التجديد" class="num">${fmtSARHtml(d.renewalFee)}</td>
+        <td data-label="إجراء">
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button class="btn btn-secondary btn-sm" data-renew="${escapeHtml(d.id)}" data-renew-months="${defMonths}">تجديد ${monthsLabel(defMonths)}</button>
+            <button class="btn btn-wa btn-sm" data-wa-doc="${escapeHtml(d.id)}">واتساب</button>
+          </div>
+        </td>
       </tr>`;
     }).join("");
   }
@@ -425,28 +544,31 @@
         const defMonths = defaultRenewMonths(d);
         return `
         <tr>
-          <td><div class="cell-title">${escapeHtml(d.title)}</div><div class="cell-sub num">${ltrHtml(d.ref || "—")}</div></td>
-          <td>${escapeHtml(d.category)}</td>
-          <td>${escapeHtml(d.owner)}</td>
-          <td class="num">${ltrHtml(d.expiryDate)}</td>
-          <td>${riskBadge(d)}${isOpenDoc(d) && d.suspensionRisk ? `<div class="cell-sub" style="color:var(--red);margin-top:2px">خطر إيقاف خدمات</div>` : ""}</td>
-          <td>
-            <div class="num cell-title">${fmtSARHtml(d.renewalFee)}</div>
-            ${Number(d.penaltyEstimate || 0) > 0 && isOpenDoc(d) ? `<div class="cell-sub num" style="color:var(--red)">غرامة: ${fmtSARHtml(d.penaltyEstimate)}</div>` : ""}
+          <td data-label="الوثيقة / الأصل"><div><div class="cell-title">${escapeHtml(d.title)}</div><div class="cell-sub num">${ltrHtml(d.ref || "—")}</div></div></td>
+          <td data-label="القطاع">${escapeHtml(d.category)}</td>
+          <td data-label="المسؤول">${escapeHtml(d.owner)}</td>
+          <td data-label="تاريخ الانتهاء">${dualDateHtml(d.expiryDate)}</td>
+          <td data-label="مستوى الخطر"><div>${riskBadge(d)}${isOpenDoc(d) && d.suspensionRisk ? `<div class="cell-sub" style="color:var(--red);margin-top:2px">خطر إيقاف خدمات</div>` : ""}</div></td>
+          <td data-label="الرسوم / الغرامة">
+            <div>
+              <div class="num cell-title">${fmtSARHtml(d.renewalFee)}</div>
+              ${Number(d.penaltyEstimate || 0) > 0 && isOpenDoc(d) ? `<div class="cell-sub num" style="color:var(--red)">غرامة: ${fmtSARHtml(d.penaltyEstimate)}</div>` : ""}
+            </div>
           </td>
-          <td>
+          <td data-label="حالة الإجراء">
             <select class="select" style="padding:4px 8px;font-size:0.8rem;width:auto" data-quick-status="${escapeHtml(d.id)}">
               ${["لم يبدأ", "قيد التجديد", "مكتمل"].map((s) => `<option value="${s}" ${d.status === s ? "selected" : ""}>${s}</option>`).join("")}
             </select>
           </td>
-          <td>
-            <div style="display:flex;gap:5px;flex-wrap:nowrap;align-items:center">
+          <td data-label="إجراءات">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
               <select class="select" style="padding:4px 6px;font-size:0.75rem;width:auto" data-period-for="${escapeHtml(d.id)}" aria-label="مدة التجديد">
                 <option value="3" ${defMonths === 3 ? "selected" : ""}>3 أشهر</option>
                 <option value="6" ${defMonths === 6 ? "selected" : ""}>6 أشهر</option>
                 <option value="12" ${defMonths === 12 ? "selected" : ""}>سنة</option>
               </select>
               <button class="btn btn-primary btn-sm" data-renew="${escapeHtml(d.id)}">تجديد</button>
+              <button class="btn btn-wa btn-sm" data-wa-doc="${escapeHtml(d.id)}">واتساب</button>
               <button class="btn btn-secondary btn-sm" data-edit="${escapeHtml(d.id)}">تعديل</button>
               <button class="btn btn-danger btn-sm" data-delete="${escapeHtml(d.id)}" title="حذف">&times;</button>
             </div>
@@ -454,6 +576,48 @@
         </tr>`;
       }).join("")
       : `<tr><td colspan="8" class="empty-state">لا توجد وثائق مطابقة للبحث.</td></tr>`;
+  }
+
+  function renderRenewalTimeline() {
+    const container = document.getElementById("renewalTimeline");
+    if (!container) return;
+    const openSoon = state.docs.filter((d) => isOpenDoc(d) && daysUntil(d.expiryDate) <= 60)
+      .sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
+    if (!openSoon.length) {
+      container.innerHTML = `<div class="empty-state">ممتاز! لا توجد تجديدات مفتوحة خلال الـ 60 يوماً القادمة.</div>`;
+      return;
+    }
+
+    const groups = [
+      { cls: "tg-expired", title: "متأخر — تدخل فوري", items: openSoon.filter((d) => daysUntil(d.expiryDate) < 0) },
+      { cls: "tg-critical", title: "حرج — خلال 15 يوماً", items: openSoon.filter((d) => { const x = daysUntil(d.expiryDate); return x >= 0 && x <= 15; }) },
+      { cls: "tg-soon", title: "قريب — من 16 إلى 30 يوماً", items: openSoon.filter((d) => { const x = daysUntil(d.expiryDate); return x >= 16 && x <= 30; }) },
+      { cls: "tg-upcoming", title: "قادم — من 31 إلى 60 يوماً", items: openSoon.filter((d) => { const x = daysUntil(d.expiryDate); return x >= 31 && x <= 60; }) }
+    ].filter((g) => g.items.length > 0);
+
+    container.innerHTML = `<div class="timeline-grid">${groups.map((g) => {
+      const sum = g.items.reduce((s, d) => s + Number(d.renewalFee || 0), 0);
+      return `
+        <div class="timeline-group ${g.cls}">
+          <div class="timeline-head">
+            <span>${g.title} (${g.items.length})</span>
+            <span class="num">رسوم تقديرية: ${fmtSARHtml(sum)}</span>
+          </div>
+          <div class="timeline-list">
+            ${g.items.map((d) => `
+              <div class="timeline-item">
+                <div>
+                  <div class="cell-title">${escapeHtml(d.title)} ${d.suspensionRisk ? `<span class="badge b-expired" style="margin-right:4px">إيقاف خدمات</span>` : ""}</div>
+                  <div class="cell-sub">المسؤول: <strong>${escapeHtml(d.owner)}</strong> • الانتهاء: ${ltrHtml(d.expiryDate)} (${escapeHtml(formatHijri(d.expiryDate))})</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <strong class="num" style="color:var(--navy)">${fmtSARHtml(d.renewalFee)}</strong>
+                  <button class="btn btn-wa btn-sm" type="button" data-wa-doc="${escapeHtml(d.id)}">واتساب</button>
+                </div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+    }).join("")}</div>`;
   }
 
   function renderBudget() {
@@ -485,6 +649,8 @@
       </div>
     `;
 
+    renderRenewalTimeline();
+
     document.getElementById("budgetBreakdownBody").innerHTML = CATEGORIES.map((cat) => {
       const group = state.docs.filter((d) => d.category === cat);
       const due = group.filter((d) => isOpenDoc(d) && daysUntil(d.expiryDate) <= 60);
@@ -492,22 +658,41 @@
       const pens = due.reduce((s, d) => s + Number(d.penaltyEstimate || 0), 0);
       return `
         <tr>
-          <td class="cell-title">${escapeHtml(cat)}</td>
-          <td class="num">${group.length}</td>
-          <td class="num"><strong>${due.length}</strong></td>
-          <td class="num cell-title">${fmtSARHtml(fees)}</td>
-          <td class="num" style="color:${pens > 0 ? "var(--red)" : "var(--muted)"}">${fmtSARHtml(pens)}</td>
+          <td data-label="القطاع" class="cell-title">${escapeHtml(cat)}</td>
+          <td data-label="إجمالي الوثائق" class="num">${group.length}</td>
+          <td data-label="خلال 60 يوماً" class="num"><strong>${due.length}</strong></td>
+          <td data-label="رسوم التجديد" class="num cell-title">${fmtSARHtml(fees)}</td>
+          <td data-label="غرامة مقدّرة" class="num" style="color:${pens > 0 ? "var(--red)" : "var(--muted)"}">${fmtSARHtml(pens)}</td>
         </tr>`;
     }).join("");
   }
 
   function renderAll() {
+    applyBrandingUI();
     renderDashboard();
     renderRegister();
     renderBudget();
   }
 
+  function buildSingleDocWhatsappText(d) {
+    const b = state.branding || DEFAULT_BRANDING;
+    const x = daysUntil(d.expiryDate);
+    const tag = x < 0 ? `منتهٍ منذ ${arCount(Math.abs(x), "يوم واحد", "يومين", "أيام", "يوماً")}` : x === 0 ? "ينتهي اليوم" : `باقي ${arCount(x, "يوم واحد", "يومان", "أيام", "يوماً")}`;
+    const header = b.name && b.name !== DEFAULT_BRANDING.name ? `تذكير عاجل من ${b.name}` : "تذكير عاجل بتجديد التزام";
+    return (
+      `${header}\n` +
+      `الوثيقة: ${d.title}\n` +
+      `الرقم المرجعي: ${d.ref || "—"}\n` +
+      `المسؤول: ${d.owner}\n` +
+      `تاريخ الانتهاء: ${d.expiryDate} (${formatHijri(d.expiryDate)}) — ${tag}\n` +
+      `الرسوم التقديرية: ${fmtSAR(d.renewalFee)}` +
+      (d.suspensionRisk ? `\nتنبيه: تأخر التجديد قد يسبّب إيقاف الخدمات أو تعطيل العمل.` : "") +
+      `\nنأمل سرعة البدء وإفادتنا بالتحديث.`
+    );
+  }
+
   function buildOfficerWhatsappText() {
+    const b = state.branding || DEFAULT_BRANDING;
     const urgent = state.docs
       .filter((d) => isOpenDoc(d) && daysUntil(d.expiryDate) <= 30)
       .sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
@@ -515,9 +700,10 @@
     const lines = urgent.map((d, idx) => {
       const x = daysUntil(d.expiryDate);
       const tag = x < 0 ? `منتهٍ منذ ${arCount(Math.abs(x), "يوم واحد", "يومين", "أيام", "يوماً")}` : x === 0 ? "ينتهي اليوم" : `باقي ${arCount(x, "يوم واحد", "يومان", "أيام", "يوماً")}`;
-      return `${idx + 1}) ${d.title} (${tag}) — المسؤول: ${d.owner} — رسوم تقديرية: ${fmtSAR(d.renewalFee)}`;
+      return `${idx + 1}) ${d.title} (${tag} | ${formatHijri(d.expiryDate)}) — المسؤول: ${d.owner} — رسوم تقديرية: ${fmtSAR(d.renewalFee)}`;
     });
-    return `قائمة التجديدات العاجلة (تاريخ ${todayPlus(0)}):\n\n` + lines.join("\n") + `\n\nنأمل تحديث حالة الإنجاز أولاً بأول لتفادي أي غرامات أو تعطيل.`;
+    const prefix = b.name && b.name !== DEFAULT_BRANDING.name ? `${b.name} — ` : "";
+    return `${prefix}قائمة التجديدات العاجلة (تاريخ ${todayPlus(0)} / ${formatHijri(todayPlus(0))}):\n\n` + lines.join("\n") + `\n\nنأمل تحديث حالة الإنجاز أولاً بأول لتفادي أي غرامات أو تعطيل.`;
   }
 
   function openExecReport() {
@@ -525,23 +711,14 @@
     const list = state.docs.filter((d) => isOpenDoc(d) && daysUntil(d.expiryDate) <= 60).sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
     document.getElementById("printContent").innerHTML = `
       <div class="print-doc">
-        <div class="print-head">
-          <div>
-            <h2 style="color:var(--navy);font-size:1.25rem">اسم منشأتك — تقرير الامتثال والتجديدات</h2>
-            <p style="font-size:0.82rem;color:var(--muted)">ملخص تنفيذي للوثائق المفتوحة المنتهية والمقبلة على الانتهاء خلال 60 يوماً</p>
-          </div>
-          <div style="text-align:left">
-            <div class="num" style="font-size:0.88rem;font-weight:700;color:var(--amber-dark)">${ltrHtml(todayPlus(0))}</div>
-            <div class="num" style="font-size:0.8rem;color:var(--muted)">ميزانية 60 يوماً: ${fmtSARHtml(m.budget60)}</div>
-          </div>
-        </div>
+        ${renderLetterheadHtml("تقرير الامتثال والتجديدات", "ملخص تنفيذي للوثائق المفتوحة المنتهية والمقبلة على الانتهاء خلال 60 يوماً", `COMP-${list.length}`, todayPlus(0))}
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>الوثيقة</th>
                 <th>المسؤول</th>
-                <th>تاريخ الانتهاء</th>
+                <th>تاريخ الانتهاء (ميلادي / هجري)</th>
                 <th>الحالة</th>
                 <th>رسوم التجديد</th>
                 <th>غرامة محتملة</th>
@@ -554,7 +731,7 @@
                 <tr>
                   <td>${escapeHtml(d.title)}</td>
                   <td>${escapeHtml(d.owner)}</td>
-                  <td class="num">${ltrHtml(d.expiryDate)}</td>
+                  <td>${dualDateHtml(d.expiryDate)}</td>
                   <td>${days < 0 ? "منتهٍ" : `متبقٍ ${arCount(days, "يوم واحد", "يومان", "أيام", "يوماً")}`}</td>
                   <td class="num">${fmtSARHtml(d.renewalFee)}</td>
                   <td class="num">${fmtSARHtml(d.penaltyEstimate)}</td>
@@ -578,6 +755,7 @@
     document.getElementById("dcCategory").value = doc ? doc.category : "التراخيص والمنشأة";
     document.getElementById("dcRef").value = doc ? doc.ref : "";
     document.getElementById("dcOwner").value = doc ? doc.owner : "";
+    document.getElementById("dcOwnerPhone").value = doc ? (doc.ownerPhone || "") : "";
     document.getElementById("dcExpiry").value = doc ? doc.expiryDate : todayPlus(30);
     document.getElementById("dcFee").value = doc ? doc.renewalFee : 0;
     document.getElementById("dcPenalty").value = doc ? doc.penaltyEstimate : 0;
@@ -587,10 +765,22 @@
     openModal("docModal");
   }
 
+  function openBrandingModal() {
+    const b = state.branding || DEFAULT_BRANDING;
+    document.getElementById("brName").value = b.name || "";
+    document.getElementById("brCr").value = b.cr || "";
+    document.getElementById("brVat").value = b.vat || "";
+    document.getElementById("brPhone").value = b.phone || "";
+    document.getElementById("brLogoFile").value = "";
+    pendingLogoDataUrl = b.logoDataUrl || "";
+    renderLogoPreview(pendingLogoDataUrl);
+    openModal("brandingModal");
+  }
+
   function exportCsv() {
-    const headers = ["الرقم", "الوثيقة", "القطاع", "المرجع", "المسؤول", "تاريخ الانتهاء", "الأيام المتبقية", "رسوم التجديد", "غرامة التأخير المقدّرة", "خطر إيقاف خدمات", "الحالة", "ملاحظات"];
+    const headers = ["الرقم", "الوثيقة", "القطاع", "المرجع", "المسؤول", "تاريخ الانتهاء ميلادي", "تاريخ الانتهاء هجري", "الأيام المتبقية", "رسوم التجديد", "غرامة التأخير المقدّرة", "خطر إيقاف خدمات", "الحالة", "ملاحظات"];
     const rows = state.docs.map((d) => [
-      d.id, d.title, d.category, d.ref, d.owner, d.expiryDate, daysUntil(d.expiryDate),
+      d.id, d.title, d.category, d.ref, d.owner, d.expiryDate, formatHijri(d.expiryDate), daysUntil(d.expiryDate),
       d.renewalFee, d.penaltyEstimate, d.suspensionRisk ? "نعم" : "لا", d.status, d.notes
     ]);
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
@@ -623,17 +813,68 @@
   document.getElementById("sidebarOverlay").addEventListener("click", closeMobileSidebar);
   document.getElementById("gotoRegisterBtn").addEventListener("click", () => switchView("register"));
   document.getElementById("newDocBtn").addEventListener("click", () => openDocModal(null));
+  document.getElementById("openBrandingBtn").addEventListener("click", openBrandingModal);
   document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
   document.getElementById("openExecReportBtn").addEventListener("click", openExecReport);
   document.getElementById("budgetPrintBtn").addEventListener("click", openExecReport);
   document.getElementById("copyOfficerListBtn").addEventListener("click", copyWhatsappBrief);
   document.getElementById("copyModalWaBtn").addEventListener("click", copyWhatsappBrief);
+  document.getElementById("budgetOpenWaBtn").addEventListener("click", () => openDirectWhatsapp("", buildOfficerWhatsappText()));
+  document.getElementById("openModalWaBtn").addEventListener("click", () => openDirectWhatsapp("", buildOfficerWhatsappText()));
   document.getElementById("doPrintBtn").addEventListener("click", () => window.print());
   document.getElementById("resetDemoBtn").addEventListener("click", () => {
     state = getSeedData();
     saveState();
     renderAll();
     showToast("تمت إعادة ضبط البيانات التجريبية بنجاح");
+  });
+
+  document.getElementById("brLogoFile").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 180;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        pendingLogoDataUrl = canvas.toDataURL("image/png");
+        renderLogoPreview(pendingLogoDataUrl);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("clearLogoBtn").addEventListener("click", () => {
+    pendingLogoDataUrl = "";
+    document.getElementById("brLogoFile").value = "";
+    renderLogoPreview("");
+  });
+  document.getElementById("resetBrandingBtn").addEventListener("click", () => {
+    state.branding = { ...DEFAULT_BRANDING };
+    pendingLogoDataUrl = "";
+    saveState();
+    closeModal("brandingModal");
+    renderAll();
+    showToast("تمت استعادة الهوية الافتراضية");
+  });
+  document.getElementById("brandingForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    state.branding = {
+      name: document.getElementById("brName").value.trim() || DEFAULT_BRANDING.name,
+      cr: document.getElementById("brCr").value.trim(),
+      vat: document.getElementById("brVat").value.trim(),
+      phone: document.getElementById("brPhone").value.trim(),
+      logoDataUrl: pendingLogoDataUrl
+    };
+    saveState();
+    closeModal("brandingModal");
+    renderAll();
+    showToast(`تم تطبيق هوية «${state.branding.name}» على النظام والطباعة`);
   });
 
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.close)));
@@ -655,6 +896,7 @@
       category: document.getElementById("dcCategory").value,
       ref: document.getElementById("dcRef").value.trim(),
       owner: document.getElementById("dcOwner").value.trim(),
+      ownerPhone: document.getElementById("dcOwnerPhone").value.trim(),
       expiryDate: document.getElementById("dcExpiry").value,
       renewalFee: Math.max(0, Number(document.getElementById("dcFee").value || 0)),
       penaltyEstimate: Math.max(0, Number(document.getElementById("dcPenalty").value || 0)),
@@ -676,6 +918,12 @@
   });
 
   document.body.addEventListener("click", (e) => {
+    const waDoc = e.target.closest("[data-wa-doc]");
+    if (waDoc) {
+      const doc = state.docs.find((x) => x.id === waDoc.dataset.waDoc);
+      if (doc) openDirectWhatsapp(doc.ownerPhone || "", buildSingleDocWhatsappText(doc));
+      return;
+    }
     const renewBtn = e.target.closest("[data-renew]");
     if (renewBtn) {
       const doc = state.docs.find((x) => x.id === renewBtn.dataset.renew);
@@ -722,7 +970,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      ["docModal", "printModal"].forEach(closeModal);
+      ["brandingModal", "docModal", "printModal"].forEach(closeModal);
       closeMobileSidebar();
     }
   });

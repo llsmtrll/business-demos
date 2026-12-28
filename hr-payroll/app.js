@@ -512,14 +512,27 @@
     const headers = ["الرقم", "الموظف", "الوظيفة", "القسم", "الجنسية", "فئة التأمينات", "المرجع", "الأساسي", "السكن", "النقل", "ساعات الإضافي", "مبلغ الإضافي (م107)", "أيام الغياب", "خصم الغياب", "تأمينات الموظف", "تأمينات المنشأة", "السلفة", "الصافي"];
     const rows = state.employees.map((e) => {
       const p = calcPayroll(e);
-      return [e.id, e.name, e.role, e.dept, e.nat, p.tierLabel, e.ref, p.basic, p.housing, p.transport, e.overtimeHours || 0, p.overtimePay, e.absenceDays || 0, p.absenceDed, p.gosi, p.employerGosi, p.loanDed, p.net];
+      return [
+        e.id, e.name, e.role, e.dept, e.nat, p.tierLabel, e.ref,
+        Number(p.basic) || 0, Number(p.housing) || 0, Number(p.transport) || 0,
+        Number(e.overtimeHours) || 0, Number(p.overtimePay) || 0,
+        Number(e.absenceDays) || 0, Number(p.absenceDed) || 0,
+        Number(p.gosi) || 0, Number(p.employerGosi) || 0,
+        Number(p.loanDed) || 0, Number(p.net) || 0
+      ];
     });
+    const filename = `hr-payroll-${todayPlus(0)}.xlsx`;
+    if (typeof window.exportToXlsx === "function") {
+      window.exportToXlsx({ filename, sheetName: "مسير الرواتب", headers, rows });
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح");
+      return;
+    }
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url; a.download = `hr-payroll-${todayPlus(0)}.csv`; a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير مسير الرواتب — يفتح مباشرة في Excel بالعربية");
+    showToast("تم تصدير مسير الرواتب");
   }
 
   function renderAll() {

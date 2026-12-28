@@ -713,8 +713,14 @@
     const headers = ["رقم الأمر", "العميل", "الجوال", "الموقع", "الخدمة", "الفني", "التاريخ", "الأولوية", "الحالة", "المبلغ (ر.س)", "حالة السداد", "الوصف"];
     const rows = state.orders.map((o) => [
       o.id, o.client, o.phone, o.location, o.category, techName(o.techId),
-      o.date, o.priority, o.status, o.amount, o.payment, o.notes
+      o.date, o.priority, o.status, Number(o.amount) || 0, o.payment, o.notes
     ]);
+    const filename = `ops-work-orders-${todayPlus(0)}.xlsx`;
+    if (typeof window.exportToXlsx === "function") {
+      window.exportToXlsx({ filename, sheetName: "أوامر العمل", headers, rows });
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح");
+      return;
+    }
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -723,7 +729,7 @@
     a.download = `ops-work-orders-${todayPlus(0)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير الملف — يفتح مباشرة في Excel باللغة العربية");
+    showToast("تم تصدير الملف");
   }
 
   /* Events */

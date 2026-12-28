@@ -824,9 +824,16 @@
   function exportCsv() {
     const headers = ["الرقم", "العميل", "الجوال", "المشروع", "الإجمالي", "المحصّل", "المتبقي", "تاريخ الاستحقاق", "عمر التأخير (يوم)", "وعد السداد", "المرحلة", "عدد الدفعات", "ملاحظات"];
     const rows = state.receivables.map((r) => [
-      r.id, r.client, r.phone, r.project, r.total, r.paid, remaining(r),
-      r.dueDate, Math.max(0, overdueDays(r)), r.promiseDate || "", r.stage, (r.payments || []).length, r.notes
+      r.id, r.client, r.phone, r.project,
+      Number(r.total) || 0, Number(r.paid) || 0, Number(remaining(r)) || 0,
+      r.dueDate, Math.max(0, Number(overdueDays(r)) || 0), r.promiseDate || "", r.stage, (r.payments || []).length, r.notes
     ]);
+    const filename = `receivables-cashflow-${todayPlus(0)}.xlsx`;
+    if (typeof window.exportToXlsx === "function") {
+      window.exportToXlsx({ filename, sheetName: "الذمم والسيولة", headers, rows });
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح");
+      return;
+    }
     const csv = "\uFEFF" + [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -835,7 +842,7 @@
     a.download = `receivables-cashflow-${todayPlus(0)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير سجل الذمم — يفتح مباشرة في Excel بالعربية");
+    showToast("تم تصدير سجل الذمم");
   }
 
   /* Events */

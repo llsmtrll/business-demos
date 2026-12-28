@@ -672,14 +672,24 @@
     const headers = ["رقم المشروع", "المشروع", "العميل", "قيمة العقد", "الميزانية", "المصروف الفعلي", "نسبة الصرف %", "نسبة الإنجاز %", "الربح المتوقّع", "الحالة"];
     const rows = state.projects.map((p) => {
       const st = projectStats(p);
-      return [p.id, p.name, p.client, p.contractValue, p.budget, st.spent, st.spendPct, st.progress, Math.round(st.projectedProfit), p.status];
+      return [
+        p.id, p.name, p.client,
+        Number(p.contractValue) || 0, Number(p.budget) || 0, Number(st.spent) || 0,
+        Number(st.spendPct) || 0, Number(st.progress) || 0, Math.round(Number(st.projectedProfit) || 0), p.status
+      ];
     });
+    const filename = `projects-costing-${todayPlus(0)}.xlsx`;
+    if (typeof window.exportToXlsx === "function") {
+      window.exportToXlsx({ filename, sheetName: "المشاريع والتكلفة", headers, rows });
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح");
+      return;
+    }
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url; a.download = `projects-costing-${todayPlus(0)}.csv`; a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير تقرير المشاريع والتكلفة — يفتح مباشرة في Excel بالعربية");
+    showToast("تم تصدير تقرير المشاريع والتكلفة");
   }
 
   function renderAll() {

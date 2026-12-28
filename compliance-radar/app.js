@@ -780,9 +780,16 @@
   function exportCsv() {
     const headers = ["الرقم", "الوثيقة", "القطاع", "المرجع", "المسؤول", "تاريخ الانتهاء ميلادي", "تاريخ الانتهاء هجري", "الأيام المتبقية", "رسوم التجديد", "غرامة التأخير المقدّرة", "خطر إيقاف خدمات", "الحالة", "ملاحظات"];
     const rows = state.docs.map((d) => [
-      d.id, d.title, d.category, d.ref, d.owner, d.expiryDate, formatHijri(d.expiryDate), daysUntil(d.expiryDate),
-      d.renewalFee, d.penaltyEstimate, d.suspensionRisk ? "نعم" : "لا", d.status, d.notes
+      d.id, d.title, d.category, d.ref, d.owner, d.expiryDate, formatHijri(d.expiryDate),
+      Number(daysUntil(d.expiryDate)) || 0, Number(d.renewalFee) || 0, Number(d.penaltyEstimate) || 0,
+      d.suspensionRisk ? "نعم" : "لا", d.status, d.notes
     ]);
+    const filename = `compliance-radar-${todayPlus(0)}.xlsx`;
+    if (typeof window.exportToXlsx === "function") {
+      window.exportToXlsx({ filename, sheetName: "الالتزامات والتجديدات", headers, rows });
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح");
+      return;
+    }
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -791,7 +798,7 @@
     a.download = `compliance-radar-${todayPlus(0)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير سجل الالتزامات — يفتح مباشرة في Excel بالعربية");
+    showToast("تم تصدير سجل الالتزامات");
   }
 
   async function copyWhatsappBrief() {

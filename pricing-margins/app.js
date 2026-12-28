@@ -585,8 +585,19 @@
     const headers = ["الرقم", "العميل", "المشروع", "التاريخ", "الحالة", "التكلفة الداخلية", "الخصم الفعلي", "الضريبة", "الإجمالي النهائي", "صافي الربح", "الهامش %"];
     const rows = state.quotes.map((q) => {
       const t = calcTotals(q.items, q.discount, q.vatRate);
-      return [q.id, q.client, q.title, q.date, q.status, t.cost.toFixed(2), t.effectiveDiscount.toFixed(2), t.vat.toFixed(2), t.grand.toFixed(2), t.profit.toFixed(2), t.marginPct];
+      return [
+        q.id, q.client, q.title, q.date, q.status,
+        Number(t.cost.toFixed(2)), Number(t.effectiveDiscount.toFixed(2)),
+        Number(t.vat.toFixed(2)), Number(t.grand.toFixed(2)),
+        Number(t.profit.toFixed(2)), Number(t.marginPct) || 0
+      ];
     });
+    const filename = `pricing-quotes-${todayPlus(0)}.xlsx`;
+    if (typeof window.exportToXlsx === "function") {
+      window.exportToXlsx({ filename, sheetName: "عروض الأسعار", headers, rows });
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح");
+      return;
+    }
     const csv = "\uFEFF" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -595,7 +606,7 @@
     a.download = `pricing-quotes-${todayPlus(0)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير سجل العروض — يفتح مباشرة في Excel بالعربية");
+    showToast("تم تصدير سجل العروض");
   }
 
   function renderAll() {

@@ -804,6 +804,9 @@
         </div>
         <!-- Honeypot ضد الرسائل الآلية -->
         <input type="text" name="website" id="cfWebsite" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />
+        <div id="turnstileWrap" style="display:none; margin:4px 0;">
+          <div id="cfTurnstileBox"></div>
+        </div>
         <button class="cta-btn" type="submit" id="contactSubmitBtn">
           <span>ناقش احتياجات منشأتك معنا</span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -822,14 +825,60 @@
       const DEFAULT_WEB3FORMS_KEY = "adbb0009-1ddd-4cac-a6a7-47255236b169";
       const loadedAt = Date.now();
       let lastSubmitAt = 0;
+      let contactConfig = null;
+      let turnstileWidgetId;
+      let turnstileLoaded = false;
       const form = document.getElementById("contactForm");
       const statusEl = document.getElementById("contactStatus");
       const submitBtn = document.getElementById("contactSubmitBtn");
+      const turnstileWrap = document.getElementById("turnstileWrap");
 
       function showStatus(msg, isOk) {
         statusEl.textContent = msg;
         statusEl.className = "form-status show " + (isOk ? "ok" : "err");
       }
+
+      function loadTurnstileScript(siteKey) {
+        if (!siteKey || turnstileLoaded) return;
+        turnstileLoaded = true;
+        if (turnstileWrap) turnstileWrap.style.display = "block";
+        window.onContactTurnstileLoad = function () {
+          if (!window.turnstile || turnstileWidgetId !== undefined) return;
+          turnstileWidgetId = window.turnstile.render("#cfTurnstileBox", {
+            sitekey: siteKey,
+            action: "contact",
+            language: "ar",
+            theme: "light"
+          });
+        };
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onContactTurnstileLoad&render=explicit";
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+
+      async function fetchContactConfig() {
+        try {
+          const cfgRes = await fetch("/api/contact-config", {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+          });
+          if (cfgRes.ok) {
+            const cfg = await cfgRes.json().catch(() => ({}));
+            contactConfig = cfg;
+            if (cfg.ok && cfg.turnstileEnabled && cfg.turnstileSiteKey) {
+              loadTurnstileScript(cfg.turnstileSiteKey);
+            }
+            return cfg;
+          }
+        } catch (_) {
+          // Graceful fallback when running without config endpoint
+        }
+        return {};
+      }
+
+      fetchContactConfig();
 
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -868,24 +917,32 @@
         statusEl.className = "form-status";
 
         try {
-          let cfg = {};
-          try {
-            const cfgRes = await fetch("/api/contact-config", {
-              method: "GET",
-              headers: { "Accept": "application/json" }
-            });
-            if (cfgRes.ok) {
-              cfg = await cfgRes.json().catch(() => ({}));
+          const cfg = contactConfig || await fetchContactConfig();
+          const turnstileEnabled = Boolean(cfg && cfg.turnstileEnabled && cfg.turnstileSiteKey);
+          let turnstileToken = "";
+
+          if (turnstileEnabled) {
+            if (!turnstileLoaded) {
+              loadTurnstileScript(cfg.turnstileSiteKey);
             }
-          } catch (_) {
-            cfg = {};
+            turnstileToken = (window.turnstile && turnstileWidgetId !== undefined)
+              ? String(window.turnstile.getResponse(turnstileWidgetId) || "").trim()
+              : "";
+            if (!turnstileToken) {
+              showStatus("يرجى إكمال التحقق الأمني قبل الإرسال.", false);
+              return;
+            }
           }
 
-          if (cfg.ok && cfg.provider === "server") {
+          if (cfg && cfg.ok && cfg.provider === "server") {
+            const serverPayload = Object.assign({}, payload);
+            if (turnstileToken) {
+              serverPayload["cf-turnstile-response"] = turnstileToken;
+            }
             const res = await fetch("/api/contact", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
+              body: JSON.stringify(serverPayload)
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.ok) {
@@ -896,6 +953,19 @@
               showStatus(data.message || "تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.", false);
             }
             return;
+          }
+
+          if (turnstileEnabled) {
+            const verifyRes = await fetch("/api/verify-turnstile", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ "cf-turnstile-response": turnstileToken })
+            });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok || !verifyData.ok) {
+              showStatus(verifyData.message || "تعذّر التحقق الأمني. يرجى إعادة المحاولة.", false);
+              return;
+            }
           }
 
           const accessKey = DEFAULT_WEB3FORMS_KEY;
@@ -943,6 +1013,11 @@
           console.error("Contact submit error:", err);
           showStatus("تعذّر الاتصال بخدمة الإرسال الآن. يرجى المحاولة لاحقاً.", false);
         } finally {
+          if (turnstileWidgetId !== undefined && window.turnstile) {
+            try {
+              window.turnstile.reset(turnstileWidgetId);
+            } catch (_) {}
+          }
           submitBtn.disabled = false;
           submitBtn.querySelector("span").textContent = "ناقش احتياجات منشأتك معنا";
         }

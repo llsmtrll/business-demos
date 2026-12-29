@@ -1,0 +1,26 @@
+{
+  "name": "تحليل المبيعات والمصروفات والمخزون",
+  "short_name": "المبيعات والمخزون",
+  "description": "نموذج تفاعلي لتحليل ربحية المتاجر الإلكترونية والمنشآت، كشف المصروفات الخفية، ومتابعة نقص المخزون والأصناف الراكدة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/sales-inventory/index.html",
+  "scope": "/sales-inventory/",
+  "display": "standalone",
+  "theme_color": "#0F4C3A",
+  "background_color": "#F7F6F2",
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

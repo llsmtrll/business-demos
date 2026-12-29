@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحليل المبيعات والمصروفات والمخزون — للمتاجر الإلكترونية والمنشآت</title>
+  <meta name="theme-color" content="#0F4C3A" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23F7F6F2'/%3E%3Cpath d='M8.8 20H4V4H20V20H15.2' stroke='%230F4C3A' stroke-width='2.8'/%3E%3Cpath d='M23.2 12H28V28H12V12H16.8' stroke='%239A6B2F' stroke-width='2.8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="../shared/v3-theme.css" />
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" id="brandLogoBox" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="M7 15l4-4 3 3 5-6"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="brandTitleText">المبيعات والمخزون</h1>
+          <span id="brandSubText">للمتاجر الإلكترونية والمنشآت</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" type="button" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>لوحة الربحية والمخزون</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="sales">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>المبيعات والمصروفات</span>
+          <span class="nav-badge num" id="salesCountBadge">0</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="inventory">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>رادار المخزون والراكد</span>
+          <span class="nav-badge alert num" id="stockAlertBadge">0</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="reports">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>التقارير والتصدير</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-pill">
+          <strong>نموذج تجريبي — يُخصّص لمتجرك أو منشأتك</strong><br/>
+          تُربط بياناته فعلياً مع متجرك الإلكتروني أو فروعك عند التعاقد. التعديلات هنا تُحفظ محلياً في متصفحك فقط.
+        </div>
+        <button class="side-link" type="button" id="resetDemoBtn">إعادة ضبط البيانات التجريبية</button>
+        <a class="side-link side-cta" href="../index.html?system=sales#contact">اطلب تخصيص هذا النظام لمتجرك ←</a>
+        <a class="side-link" href="../index.html">العودة لمعرض النماذج</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu-btn" type="button" id="mobileMenuBtn" aria-label="فتح القائمة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <div class="topbar-title-row">
+              <h2 id="pageTitle">لوحة الربحية والمخزون</h2>
+              <span class="v3-demo-tag">بيانات تجريبية</span>
+            </div>
+            <div class="topbar-sub" id="topbarBrandSub">للمتاجر الإلكترونية (سلة / زد) والمنشآت — يُخصّص باسم وهيكلة عملك</div>
+            <div class="topbar-date" id="topbarDateBadge"></div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-brand" id="openBrandingBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>تخصيص باسم متجرك</span>
+          </button>
+          <button class="btn btn-secondary" id="exportExcelBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تصدير <bdi dir="ltr">Excel</bdi></span>
+          </button>
+          <button class="btn btn-primary" id="newSaleBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>إضافة حركة</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- View 1: Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="insights-panel" id="smartInsightsPanel">
+            <div class="insights-head">
+              <div class="insights-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>مؤشرات التحليل السريع</span>
+              </div>
+              <span class="insights-tag">قواعد تحليل تلقائية من البيانات الحالية</span>
+            </div>
+            <div class="insights-grid" id="insightsGrid"></div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>أداء القنوات وصافي الربح الفعلي</h3>
+                <span class="panel-header-sub">مقارنة سلة، زد، الفرع المباشر، والجملة</span>
+              </div>
+              <div class="panel-body">
+                <div class="bar-list" id="channelBars"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>تفصيل المصروفات والتكاليف الخفية</h3>
+                <span class="panel-header-sub">أين يذهب جزء من مبيعاتك؟</span>
+              </div>
+              <div class="panel-body">
+                <div class="bar-list" id="expenseBars"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>الأصناف الأعلى أولوية في المخزون</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="jumpInventoryBtn">فتح رادار المخزون الكامل ←</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرمز (<bdi dir="ltr">SKU</bdi>)</th>
+                    <th>الصنف والقناة</th>
+                    <th>المتوفر</th>
+                    <th>أيام التغطية</th>
+                    <th>قيمة المخزون</th>
+                    <th>الحالة</th>
+                    <th>إجراء سريع</th>
+                  </tr>
+                </thead>
+                <tbody id="urgentStockBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Sales & Expenses -->
+        <section class="view" id="view-sales">
+          <div class="toolbar">
+            <div class="filter-pills" id="channelFilters">
+              <button type="button" class="pill-btn active" data-channel="الكل">الكل</button>
+              <button type="button" class="pill-btn" data-channel="متجر سلة">متجر سلة</button>
+              <button type="button" class="pill-btn" data-channel="متجر زد">متجر زد</button>
+              <button type="button" class="pill-btn" data-channel="الفرع المباشر">الفرع المباشر</button>
+              <button type="button" class="pill-btn" data-channel="مبيعات الجملة">مبيعات الجملة</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input class="search-input" type="search" id="salesSearch" placeholder="ابحث بالقناة أو وصف الفترة..." />
+              <button type="button" class="btn btn-primary btn-sm" id="addSaleInlineBtn">+ إضافة حركة مبيعات</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>المعرّف</th>
+                    <th>القناة والبيان</th>
+                    <th>المبيعات</th>
+                    <th>تكلفة البضاعة</th>
+                    <th>الإعلانات</th>
+                    <th>الشحن والمرتجعات</th>
+                    <th>رسوم الدفع والتشغيل</th>
+                    <th>صافي الربح</th>
+                    <th>الهامش</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Inventory Radar -->
+        <section class="view" id="view-inventory">
+          <div class="toolbar">
+            <div class="filter-pills" id="stockFilters">
+              <button type="button" class="pill-btn active" data-stock="الكل">الكل</button>
+              <button type="button" class="pill-btn" data-stock="قريب النفاد">قريب النفاد</button>
+              <button type="button" class="pill-btn" data-stock="راكد مجمّد">راكد مجمّد</button>
+              <button type="button" class="pill-btn" data-stock="متوازن">متوازن</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input class="search-input" type="search" id="stockSearch" placeholder="ابحث باسم الصنف أو SKU..." />
+              <button type="button" class="btn btn-primary btn-sm" id="addSkuBtn">+ إضافة صنف للمخزون</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الرمز</th>
+                    <th>الصنف والقناة الأنشط</th>
+                    <th>الكمية</th>
+                    <th>البيع اليومي</th>
+                    <th>أيام التغطية</th>
+                    <th>آخر بيع</th>
+                    <th>قيمة التكلفة</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 4: Reports -->
+        <section class="view" id="view-reports">
+          <div class="report-card" id="reportCard">
+            <div class="report-header">
+              <div class="report-brand">
+                <div class="report-logo" id="reportLogoBox">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+                </div>
+                <div>
+                  <h3 id="reportBrandName">اسم متجرك أو منشأتك</h3>
+                  <div class="cell-sub" id="reportBrandMeta">سجل تجاري: 1010-XXXX-XX • هاتف: 05X-XXX-XXXX</div>
+                </div>
+              </div>
+              <div style="text-align:left;">
+                <strong style="display:block;font-size:0.95rem;">ملخص ربحية المبيعات والمخزون</strong>
+                <span class="cell-sub" id="reportDateText"></span>
+              </div>
+            </div>
+
+            <div class="report-actions no-print">
+              <button type="button" class="btn btn-primary" id="printReportBtn">طباعة / حفظ <bdi dir="ltr">PDF</bdi></button>
+              <button type="button" class="btn btn-secondary" id="exportSalesXlsxBtn">تصدير المبيعات والمصروفات (<bdi dir="ltr">.xlsx</bdi>)</button>
+              <button type="button" class="btn btn-secondary" id="exportStockXlsxBtn">تصدير جرد المخزون (<bdi dir="ltr">.xlsx</bdi>)</button>
+            </div>
+
+            <div id="reportSummaryBody"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Branding -->
+  <div class="modal-backdrop" id="brandingModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="brandingModalTitle">
+      <div class="modal-header">
+        <h3 id="brandingModalTitle">تخصيص التقرير باسم متجرك أو منشأتك</h3>
+        <button type="button" class="close-btn" data-close="brandingModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="brandingForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="brName">اسم المتجر / المنشأة</label>
+              <input class="input" id="brName" type="text" placeholder="مثال: متجر نجد للعطور والعود" />
+            </div>
+            <div class="field">
+              <label for="brCr">السجل التجاري</label>
+              <input class="input num" id="brCr" type="text" dir="ltr" placeholder="1010-XXXX-XX" />
+            </div>
+            <div class="field">
+              <label for="brVat">الرقم الضريبي (اختياري)</label>
+              <input class="input num" id="brVat" type="text" dir="ltr" placeholder="3XXXXXXXXXXXXXX" />
+            </div>
+            <div class="field">
+              <label for="brPhone">رقم التواصل</label>
+              <input class="input num" id="brPhone" type="tel" dir="ltr" placeholder="05X-XXX-XXXX" />
+            </div>
+            <div class="field">
+              <label for="brLogoFile">شعار المتجر (صورة)</label>
+              <input class="input" id="brLogoFile" type="file" accept="image/*" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="brandingModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ التخصيص</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Sale / Expense Record -->
+  <div class="modal-backdrop" id="saleModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
+      <div class="modal-header">
+        <h3 id="saleModalTitle">إضافة حركة مبيعات ومصروفات</h3>
+        <button type="button" class="close-btn" data-close="saleModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="saleForm">
+        <div class="modal-body">
+          <input type="hidden" id="slId" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="slChannel">قناة البيع</label>
+              <select class="select" id="slChannel">
+                <option value="متجر سلة">متجر سلة</option>
+                <option value="متجر زد">متجر زد</option>
+                <option value="الفرع المباشر">الفرع المباشر</option>
+                <option value="مبيعات الجملة">مبيعات الجملة</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="slDate">التاريخ</label>
+              <input class="input num" id="slDate" type="date" required />
+            </div>
+            <div class="field full">
+              <label for="slLabel">وصف الفترة أو الحملة</label>
+              <input class="input" id="slLabel" type="text" required placeholder="مثال: مبيعات الأسبوع الثاني — حملة سناب وتيك توك" />
+            </div>
+            <div class="field">
+              <label for="slRevenue">إجمالي المبيعات (ر.س)</label>
+              <input class="input num" id="slRevenue" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" required />
+            </div>
+            <div class="field">
+              <label for="slCogs">تكلفة البضاعة المباعة (ر.س)</label>
+              <input class="input num" id="slCogs" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="slAds">مصروف الإعلانات (ر.س)</label>
+              <input class="input num" id="slAds" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="slShipping">الشحن والمرتجعات (ر.س)</label>
+              <input class="input num" id="slShipping" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="slFees">رسوم الدفع (مدى / تابي / تمارا)</label>
+              <input class="input num" id="slFees" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="slOps">مصاريف تشغيل وتغليف (ر.س)</label>
+              <input class="input num" id="slOps" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="slOrders">عدد الطلبات (اختياري)</label>
+              <input class="input num" id="slOrders" type="text" inputmode="numeric" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="slReturns">عدد المرتجعات (اختياري)</label>
+              <input class="input num" id="slReturns" type="text" inputmode="numeric" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="saleModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ الحركة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Inventory SKU -->
+  <div class="modal-backdrop" id="skuModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="skuModalTitle">
+      <div class="modal-header">
+        <h3 id="skuModalTitle">إضافة صنف للمخزون</h3>
+        <button type="button" class="close-btn" data-close="skuModal" aria-label="إغلاق">&times;</button>
+      </div>
+      <form id="skuForm">
+        <div class="modal-body">
+          <input type="hidden" id="skId" />
+          <div class="form-grid">
+            <div class="field full">
+              <label for="skName">اسم الصنف</label>
+              <input class="input" id="skName" type="text" required placeholder="مثال: دهن عود فاخر 12 مل" />
+            </div>
+            <div class="field">
+              <label for="skChannel">القناة الأنشط</label>
+              <select class="select" id="skChannel">
+                <option value="متجر سلة">متجر سلة</option>
+                <option value="متجر زد">متجر زد</option>
+                <option value="الفرع المباشر">الفرع المباشر</option>
+                <option value="مبيعات الجملة">مبيعات الجملة</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="skQty">الكمية المتوفرة</label>
+              <input class="input num" id="skQty" type="text" inputmode="numeric" lang="en" dir="ltr" data-num-input="1" required />
+            </div>
+            <div class="field">
+              <label for="skUnitCost">تكلفة الوحدة (ر.س)</label>
+              <input class="input num" id="skUnitCost" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="0" />
+            </div>
+            <div class="field">
+              <label for="skDaily">متوسط البيع اليومي</label>
+              <input class="input num" id="skDaily" type="text" inputmode="decimal" lang="en" dir="ltr" data-num-input="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="skReorder">حد إعادة الطلب</label>
+              <input class="input num" id="skReorder" type="text" inputmode="numeric" lang="en" dir="ltr" data-num-input="1" value="15" />
+            </div>
+            <div class="field">
+              <label for="skLastDays">عدد الأيام منذ آخر بيع</label>
+              <input class="input num" id="skLastDays" type="text" inputmode="numeric" lang="en" dir="ltr" data-num-input="1" value="1" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="skuModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ الصنف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="../shared/xlsx-export.js"></script>
+  <script src="./app.js"></script>
+  <script src="../shared/pwa-install.js" defer></script>
+</body>
+</html>

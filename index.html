@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>حلول تشغيل رقمية مخصّصة للمنشآت السعودية | نماذج تفاعلية</title>
-  <meta name="description" content="أصمّم وأطوّر لمنشأتك أدوات رقابة تشغيلية ومالية تعمل بجانب نظامك المحاسبي المعتمد — محلياً على جهازك أو سحابياً. نماذج تفاعلية تجريبية للمعاينة." />
+  <meta name="description" content="نساعد المنشآت والمتاجر الإلكترونية على تحسين طريقة عملها باستخدام الأنظمة الرقمية المخصّصة وحلول الذكاء الاصطناعي — حضورياً في الرياض ومحافظاتها، وعن بُعد في جميع مناطق المملكة." />
   <meta name="theme-color" content="#0F4C3A" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
@@ -211,11 +211,24 @@
       letter-spacing: 0;
     }
     .hero-sub {
-      font-size: 1.06rem;
+      font-size: 0.99rem;
       line-height: 1.72;
       color: var(--body);
-      max-width: 540px;
-      margin-bottom: 28px;
+      max-width: 580px;
+      margin-bottom: 12px;
+    }
+    .hero-sub-secondary {
+      font-size: 0.94rem;
+      line-height: 1.68;
+      color: var(--body);
+      max-width: 580px;
+      margin-bottom: 10px;
+    }
+    .hero-scope {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--pine-dark);
+      margin-bottom: 24px;
     }
     .hero-actions {
       display: flex;
@@ -469,6 +482,11 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 24px;
+    }
+    .flag-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
     }
     .flag-card {
       background: var(--surface);
@@ -825,6 +843,7 @@
     }
     @media (max-width: 1080px) {
       .flag-wide { grid-template-columns: 1fr; gap: 22px; }
+      .flag-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .contact-card { grid-template-columns: 1fr; gap: 26px; }
     }
     @media (max-width: 900px) {
@@ -833,8 +852,8 @@
       .mobile-nav-btn { display: inline-flex; }
       .hero-grid { grid-template-columns: 1fr; gap: 30px; }
       .hero { padding: 40px 0 42px; }
-      .hero-sub { max-width: none; }
-      .flag-grid { grid-template-columns: 1fr; }
+      .hero-sub, .hero-sub-secondary { max-width: none; }
+      .flag-grid, .flag-grid-3 { grid-template-columns: 1fr; }
       .dir-row {
         grid-template-columns: 40px 1fr;
         gap: 6px 12px;
@@ -938,11 +957,17 @@
   <!-- Hero -->
   <section class="hero">
     <div class="container hero-grid">
-      <div>
-        <div class="eyebrow">أنظمة تشغيل مخصّصة وتمكين بالذكاء الاصطناعي • المملكة العربية السعودية</div>
-        <h1>اضبط تكاليف مشاريعك، وسيولتك، ومواعيد تجديداتك في أدوات تُفصَّل لمنشأتك</h1>
+      <div class="hero-grid-copy">
+        <div class="eyebrow">تطوير الأنظمة المخصّصة وحلول الذكاء الاصطناعي للمنشآت</div>
+        <h1>نطوّر أنظمة رقمية تناسب طريقة عملك، وتساعدك على إنجاز المزيد بتكلفة أقل</h1>
         <p class="hero-sub">
-          أُصمّم لمنشأتك لوحات رقابة تعمل بجانب برنامجك المحاسبي المعتمد وتوظّف الذكاء الاصطناعي عملياً — أونلاين في جميع مناطق المملكة، وحضورياً في منطقة الرياض ومحافظاتها.
+          نزور منشأتك ونتعرف على طبيعة عملك، ونحدد العمليات التي يمكن تحسينها أو أتمتتها، ثم نصمّم ونطوّر حلولاً رقمية مخصّصة لاحتياجاتك، ونوظّف الذكاء الاصطناعي في أتمتة المهام، وتحليل البيانات، ومتابعة الأداء، وتحسين كفاءة التشغيل وتقليل الهدر والتكاليف.
+        </p>
+        <p class="hero-sub-secondary">
+          حلول تعمل سحابياً، لتتابع أعمالك من الجوال والكمبيوتر أينما كنت، أو محلياً على أجهزة منشأتك، وفق احتياجاتك ومتطلبات خصوصية بياناتك.
+        </p>
+        <p class="hero-scope">
+          نطاق الخدمة: حضورياً في الرياض ومحافظاتها، وعن بُعد في جميع مناطق المملكة.
         </p>
         <div class="hero-actions">
           <a class="btn btn-pine" href="#solutions">
@@ -967,14 +992,14 @@
         </div>
       </div>
 
-      <a class="preview-mat" href="./projects-costing/index.html" aria-label="فتح نموذج المشاريع والمستخلصات ورقابة التكلفة">
+      <a class="preview-mat" href="./sales-inventory/index.html" aria-label="فتح نموذج تحليل المبيعات والمصروفات والمخزون للمتاجر الإلكترونية والمنشآت">
         <div class="preview-bar">
           <span class="preview-title">
             <svg width="15" height="15" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <path d="M8.8 20H4V4H20V20H15.2" stroke="#0F4C3A" stroke-width="2.9"/>
               <path d="M23.2 12H28V28H12V12H16.8" stroke="#9A6B2F" stroke-width="2.9"/>
             </svg>
-            <span>المشاريع والمستخلصات ورقابة التكلفة</span>
+            <span>تحليل المبيعات والمصروفات والمخزون</span>
           </span>
           <span class="preview-pills">
             <span class="pill-demo">بيانات تجريبية للمعاينة</span>
@@ -982,8 +1007,8 @@
         </div>
         <div class="shot-box">
           <picture>
-            <source media="(max-width: 640px)" srcset="./assets/previews/projects-mobile.png" />
-            <img src="./assets/previews/projects-dashboard.png" alt="لقطة حقيقية من لوحة ربحية المشاريع التفاعلية ببيانات تجريبية" width="820" height="570" />
+            <source media="(max-width: 640px)" srcset="./assets/previews/sales-inventory-mobile.png" />
+            <img src="./assets/previews/sales-inventory-dashboard.png" alt="لقطة حقيقية من لوحة تحليل المبيعات والمصروفات والمخزون للمتاجر الإلكترونية ببيانات تجريبية" width="1098" height="765" />
           </picture>
         </div>
       </a>
@@ -997,50 +1022,83 @@
         <div class="sec-head">
           <h2 class="sec-title">
             <span class="sec-num">01</span>
-            <span>الحلول الثلاثة الرئيسية</span>
+            <span>الحلول الرئيسية</span>
           </h2>
-          <p class="sec-sub">الأنظمة الأبرز تُفصَّل لطريقة عملك — لقطات فعلية ببيانات تجريبية</p>
+          <p class="sec-sub">نساعد المنشآت على تحسين طريقة عملها باستخدام الحلول الرقمية والذكاء الاصطناعي — لقطات فعلية ببيانات تجريبية</p>
         </div>
 
-        <!-- Flagship 1 -->
+        <!-- Flagship 1: Sales, Expenses & Inventory (E-commerce Focus) -->
         <article class="flag-wide">
           <div>
             <div class="meta-row">
-              <span class="cat-pill">المشاريع</span>
-              <span class="axis-pill">النظام المحوري • مقاولات وتشغيل</span>
+              <span class="cat-pill">المتاجر والمنشآت</span>
+              <span class="axis-pill">النظام المحوري • متاجر إلكترونية وفروع</span>
             </div>
-            <h3 class="card-h3">المشاريع والمستخلصات ورقابة التكلفة</h3>
+            <h3 class="card-h3">تحليل المبيعات والمصروفات والمخزون</h3>
             <p class="card-desc">
-              قارن المصروف بالميزانية والإنجاز أولاً بأول، وأصدر المستخلصات التراكمية مع متابعة فك محجوز الضمان وهوية منشأتك المطبوعة.
+              مصمّم للمتاجر الإلكترونية (مثل سلة وزد) والمنشآت التجارية: اكشف صافي الربح الحقيقي بعد الإعلانات والشحن والمرتجعات ورسوم الدفع، وتابع تنبيهات نقص المخزون والأصناف الراكدة من لوحة واحدة.
             </p>
             <div class="chips">
-              <span class="chip">مستخلصات تراكمية</span>
-              <span class="chip">توقيت ضريبة زاتكا</span>
-              <span class="chip">فك محجوز الضمان</span>
+              <span class="chip">ربحية سلة وزد</span>
+              <span class="chip">الإعلانات والمرتجعات</span>
+              <span class="chip">رادار نقص المخزون</span>
               <span class="chip">تصدير <bdi dir="ltr" class="ltr-token">Excel</bdi></span>
             </div>
-            <a class="btn btn-pine" href="./projects-costing/index.html">
-              <span>جرّب النموذج التفاعلي</span>
+            <a class="btn btn-pine" href="./sales-inventory/index.html">
+              <span>جرّب نموذج المبيعات والمخزون</span>
               <span aria-hidden="true">←</span>
             </a>
           </div>
 
-          <a class="preview-mat" href="./projects-costing/index.html" aria-label="معاينة بطاقات المشاريع ومراكز التكلفة">
+          <a class="preview-mat" href="./sales-inventory/index.html" aria-label="معاينة لوحة تحليل المبيعات والمصروفات والمخزون">
             <div class="preview-bar">
-              <span class="preview-title">المشاريع ومراكز التكلفة</span>
+              <span class="preview-title">تحليل المبيعات والمصروفات والمخزون</span>
               <span class="pill-demo">بيانات تجريبية للمعاينة</span>
             </div>
             <div class="shot-box">
               <picture>
-                <source media="(max-width: 640px)" srcset="./assets/previews/projects-cards-mobile.png" />
-                <img src="./assets/previews/projects-cards.png" alt="لقطة حقيقية من بطاقات المشاريع ومراكز التكلفة ببيانات تجريبية" width="820" height="328" loading="lazy" />
+                <source media="(max-width: 640px)" srcset="./assets/previews/sales-inventory-mobile.png" />
+                <img src="./assets/previews/sales-inventory-dashboard.png" alt="لقطة حقيقية من لوحة تحليل المبيعات والمصروفات والمخزون ببيانات تجريبية" width="1098" height="765" loading="lazy" />
               </picture>
             </div>
           </a>
         </article>
 
-        <!-- Flagships 2 & 3 -->
-        <div class="flag-grid">
+        <!-- Flagships 2, 3 & 4 -->
+        <div class="flag-grid-3">
+          <article class="flag-card">
+            <a class="preview-mat" href="./projects-costing/index.html" aria-label="معاينة بطاقات المشاريع ومراكز التكلفة">
+              <div class="preview-bar">
+                <span class="preview-title">المشاريع والمستخلصات</span>
+                <span class="pill-demo">بيانات تجريبية</span>
+              </div>
+              <div class="shot-box">
+                <picture>
+                  <source media="(max-width: 640px)" srcset="./assets/previews/projects-mobile.png" />
+                  <img src="./assets/previews/projects-dashboard.png" alt="لقطة حقيقية من لوحة المشاريع والمستخلصات ورقابة التكلفة ببيانات تجريبية" width="820" height="570" loading="lazy" />
+                </picture>
+              </div>
+            </a>
+            <div class="flag-copy">
+              <div class="meta-row">
+                <span class="cat-pill">المشاريع</span>
+                <span class="axis-pill">مقاولات وتشغيل</span>
+              </div>
+              <h3 class="card-h3-sm">المشاريع والمستخلصات ورقابة التكلفة</h3>
+              <p class="card-desc">
+                قارن المصروف بالميزانية والإنجاز أولاً بأول، وأصدر المستخلصات التراكمية مع متابعة فك محجوز الضمان وتوقيت ضريبة زاتكا.
+              </p>
+              <div class="chips">
+                <span class="chip">مستخلصات تراكمية</span>
+                <span class="chip">محجوز الضمان</span>
+              </div>
+              <a class="btn btn-outline btn-card" href="./projects-costing/index.html">
+                <span>جرّب نموذج المشاريع</span>
+                <span aria-hidden="true">←</span>
+              </a>
+            </div>
+          </article>
+
           <article class="flag-card">
             <a class="preview-mat" href="./receivables-cashflow/index.html" aria-label="معاينة لوحة السيولة والمخاطر">
               <div class="preview-bar">
@@ -1057,16 +1115,15 @@
             <div class="flag-copy">
               <div class="meta-row">
                 <span class="cat-pill">السيولة</span>
-                <span class="axis-pill">محور رئيسي</span>
+                <span class="axis-pill">تحصيل وتدفق</span>
               </div>
               <h3 class="card-h3-sm">مراقبة الذمم والسيولة النقدية</h3>
               <p class="card-desc">
-                اكشف المتأخرات فوق 60 و90 يوماً وتوقّع فجوة السيولة قبل وقوعها بشهر، مع كشف حساب عميل موحّد ورسائل واتساب مخصّصة.
+                اكشف المتأخرات فوق 60 و90 يوماً وتوقّع فجوة السيولة قبل وقوعها بشهر، مع كشف حساب عميل موحّد وسجل دفعات مؤرّخ.
               </p>
               <div class="chips">
                 <span class="chip">أعمار الذمم</span>
-                <span class="chip">توقّع سيولة 30 يوماً</span>
-                <span class="chip">كشف حساب موحّد</span>
+                <span class="chip">سيولة 30 يوماً</span>
               </div>
               <a class="btn btn-outline btn-card" href="./receivables-cashflow/index.html">
                 <span>جرّب نموذج السيولة</span>
@@ -1091,7 +1148,7 @@
             <div class="flag-copy">
               <div class="meta-row">
                 <span class="cat-pill">الامتثال</span>
-                <span class="axis-pill">محور رئيسي</span>
+                <span class="axis-pill">تجديدات وأسطول</span>
               </div>
               <h3 class="card-h3-sm">رادار الالتزامات والتجديدات</h3>
               <p class="card-desc">
@@ -1100,7 +1157,6 @@
               <div class="chips">
                 <span class="chip">تاريخ أم القرى</span>
                 <span class="chip">ميزانية 60 يوماً</span>
-                <span class="chip">مهام المعقّب عبر واتساب</span>
               </div>
               <a class="btn btn-outline btn-card" href="./compliance-radar/index.html">
                 <span>جرّب رادار التجديدات</span>
@@ -1125,27 +1181,27 @@
 
         <div class="dir-list">
           <a class="dir-row" href="./hr-payroll/index.html">
-            <span class="dir-num">04</span>
+            <span class="dir-num">05</span>
             <span class="dir-name">شؤون الموظفين ومسير الرواتب</span>
             <span class="dir-desc">حساب العمل الإضافي (المادة 107)، شرائح التأمينات <bdi dir="ltr" class="ltr-token">2024–2028</bdi>، أقساط السلف، والعُهد.</span>
             <span class="dir-action">معاينة النموذج ←</span>
           </a>
           <a class="dir-row" href="./pricing-margins/index.html">
-            <span class="dir-num">05</span>
+            <span class="dir-num">06</span>
             <span class="dir-name">التسعير وحماية هامش الربح</span>
             <span class="dir-desc">عروض أسعار <bdi dir="ltr" class="ltr-token">PDF</bdi> تخفي التكلفة الداخلية مع تنبيه فوري عند انخفاض الهامش عن الحد المحدد.</span>
             <span class="dir-action">معاينة النموذج ←</span>
           </a>
           <a class="dir-row" href="./ops-maintenance/index.html">
-            <span class="dir-num">06</span>
+            <span class="dir-num">07</span>
             <span class="dir-name">إدارة التشغيل والصيانة</span>
             <span class="dir-desc">توزيع أوامر العمل على الفنيين، متابعة حالات الإنجاز، وجدولة عقود الصيانة الدورية.</span>
             <span class="dir-action">معاينة النموذج ←</span>
           </a>
           <a class="dir-row dir-row-highlight" href="#contact" id="openAiRowBtn">
-            <span class="dir-num">07</span>
+            <span class="dir-num">08</span>
             <span class="dir-name">تمكين المنشآت بحلول الذكاء الاصطناعي</span>
-            <span class="dir-desc">رد تلقائي منضبط لموقعك أو واتساب يلتزم بقواعدك وأسعارك دون اختلاق، مع تلخيص العقود والفواتير آلياً.</span>
+            <span class="dir-desc">أتمتة المهام المتكررة، تحليل البيانات والتقارير، وتطوير مساعدين أذكياء لخدمة العملاء والموظفين دون اختلاق أسعار أو معلومات.</span>
             <span class="dir-action">جرّب المساعد الحي ←</span>
           </a>
         </div>
@@ -1166,18 +1222,18 @@
         <div class="method-grid">
           <div class="method-col">
             <div class="method-num">01</div>
-            <h4>فهم طريقة عملك</h4>
-            <p>نحدد معك العملية التي تستهلك وقت فريقك أو تسبّب هدراً مالياً في المشاريع أو التحصيل أو التجديدات.</p>
+            <h4>نزور منشأتك ونفهم طبيعة عملك</h4>
+            <p>نتعرف على عملياتك اليومية، ونحدد المهام التي تستهلك وقت الفريق أو تسبّب أخطاءً وتكاليف يمكن تجنبها.</p>
           </div>
           <div class="method-col">
             <div class="method-num">02</div>
-            <h4>نموذج أولي لطريقة عملك</h4>
-            <p>أبني لك نموذجاً أولياً مخصّصاً لطريقة عملك خلال أيام لتجرّبه وتراجع دقة حساباته وتقاريره قبل الاعتماد النهائي.</p>
+            <h4>نصمّم ونطوّر حلاً مخصّصاً لاحتياجاتك</h4>
+            <p>نبني نموذجاً أولياً يناسب طريقة عملك مع توظيف عملي للذكاء الاصطناعي لتجربته ومراجعة دقة حساباته قبل الاعتماد.</p>
           </div>
           <div class="method-col">
             <div class="method-num">03</div>
-            <h4>تخصيص وتسليم واضح</h4>
-            <p>دفعة تطوير واحدة دون اشتراك شهري للمستخدمين عند التشغيل المحلي، أو سحابياً على حسابك بتكلفة الاستضافة المباشرة — مع تعاون عن بُعد في كل المناطق وحضوري في الرياض ومحافظاتها.</p>
+            <h4>تشغيل سحابي أو محلي حسب خصوصيتك</h4>
+            <p>تعمل الحلول سحابياً لمتابعة أعمالك من الجوال والكمبيوتر، أو محلياً على أجهزة منشأتك بدون اشتراك شهري للمستخدمين — بجانب برنامجك المحاسبي المعتمد.</p>
           </div>
         </div>
 
@@ -1203,7 +1259,7 @@
             <div>
               <h3 class="contact-h3">أين تهدر منشأتك الوقت والمال؟</h3>
               <p class="contact-desc">
-                أخبرني بإيجاز عن العملية التي تتمنى أن تصبح أوضح وأسهل في منشأتك، وسأرتّب معك اتصالاً قصيراً أو معاينة حضورية في الرياض ومحافظاتها لعرض نموذج يناسب عملك بالضبط.
+                أخبرنا بإيجاز عن العملية التي تتمنى أن تصبح أوضح وأسهل في منشأتك أو متجرك، وسنرتّب معك اتصالاً قصيراً أو زيارة للمنشأة في الرياض ومحافظاتها لعرض حل يناسب طبيعة عملك.
               </p>
               <div class="assistant-box">
                 <div class="assistant-box-row">
@@ -1234,6 +1290,7 @@
               <div class="field">
                 <label>ما المجال الأقرب لاحتياجك؟ (اختياري)</label>
                 <div class="topic-chips" id="topicChips" role="group" aria-label="اختر المجال الأقرب لاحتياجك">
+                  <button type="button" class="topic-chip" data-system="sales" data-label="تحليل المبيعات والمخزون" aria-pressed="false">تحليل المبيعات والمخزون</button>
                   <button type="button" class="topic-chip" data-system="projects" data-label="المشاريع والمستخلصات" aria-pressed="false">المشاريع والمستخلصات</button>
                   <button type="button" class="topic-chip" data-system="receivables" data-label="الذمم والسيولة" aria-pressed="false">الذمم والسيولة</button>
                   <button type="button" class="topic-chip" data-system="compliance" data-label="التجديدات والالتزامات" aria-pressed="false">التجديدات والالتزامات</button>
@@ -1254,10 +1311,10 @@
                 <span>أرسل طلب المعاينة السريعة</span>
                 <span aria-hidden="true">←</span>
               </button>
-              <p class="expect-line">أتواصل معك مباشرة عبر اتصال قصير أو رسالة خلال ساعات العمل.</p>
+              <p class="expect-line">نتواصل معك مباشرة عبر اتصال قصير أو رسالة خلال ساعات العمل.</p>
               <div class="privacy-line">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>رسالتك مشفّرة (<bdi dir="ltr" class="ltr-token">HTTPS</bdi>) وتصلني مباشرة دون نشرها. تخضع الحماية الخفية من الرسائل الآلية لـ <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">سياسة خصوصية <bdi dir="ltr" class="ltr-token">Turnstile</bdi></a>، وتُسَلَّم عبر <bdi dir="ltr" class="ltr-token">Web3Forms</bdi> — <a href="./privacy.html" style="color:inherit;text-decoration:underline;">سياسة الخصوصية وحذف البيانات</a>.</span>
+                <span>رسالتك مشفّرة (<bdi dir="ltr" class="ltr-token">HTTPS</bdi>) وتصلنا مباشرة دون نشرها. تخضع الحماية الخفية من الرسائل الآلية لـ <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">سياسة خصوصية <bdi dir="ltr" class="ltr-token">Turnstile</bdi></a>، وتُسَلَّم عبر <bdi dir="ltr" class="ltr-token">Web3Forms</bdi> — <a href="./privacy.html" style="color:inherit;text-decoration:underline;">سياسة الخصوصية وحذف البيانات</a>.</span>
               </div>
               <div class="form-status" id="contactStatus" role="status"></div>
             </form>
@@ -1547,7 +1604,7 @@
             if (res.ok && data.ok) {
               lastSubmitAt = Date.now();
               try { sessionStorage.setItem("ai_assistant_contact_submitted_v1", "1"); } catch (_) {}
-              showStatus(data.message || "تم إرسال رسالتك بنجاح، وسأتواصل معك في أقرب وقت.", true);
+              showStatus(data.message || "تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
               form.reset();
               clearTopicSelection();
             } else {
@@ -1600,7 +1657,7 @@
           if (res.ok && data.success) {
             lastSubmitAt = Date.now();
             try { sessionStorage.setItem("ai_assistant_contact_submitted_v1", "1"); } catch (_) {}
-            showStatus("تم إرسال رسالتك بنجاح، وسأتواصل معك في أقرب وقت.", true);
+            showStatus("تم إرسال رسالتك بنجاح، وسنتواصل معك في أقرب وقت.", true);
             form.reset();
             clearTopicSelection();
           } else {

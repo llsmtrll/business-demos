@@ -550,7 +550,7 @@
     const card = el("form", { class: "ai-book-card", id: "aiQuickBookForm", novalidate: "novalidate" });
 
     card.appendChild(el("div", { class: "ai-book-title" }, "بطاقة تنسيق اتصال / معاينة"));
-    card.appendChild(el("div", { class: "ai-book-sub" }, "يصلني طلبك مع ملخص المحادثة مباشرة خلال ثوانٍ"));
+    card.appendChild(el("div", { class: "ai-book-sub" }, "يصلنا طلبك مع ملخص المحادثة مباشرة خلال ثوانٍ"));
 
     const fName = el("div", { class: "ai-book-field" });
     fName.appendChild(el("label", { for: "aiBookName" }, "الاسم الكريم"));
@@ -614,7 +614,7 @@
     if (bodyEl.children.length > 0) return;
     addMessage(
       "bot",
-      "حياك الله! أنا المساعد الذكي لتنسيق الاستفسارات والمعاينات.\n\nاسألني أي سؤال عن الخدمات والحلول المخصّصة، أو نرتّب اتصالاً أو معاينة لمنشأتك (التعاون عن بُعد أونلاين في جميع مناطق المملكة، وحضورياً في منطقة الرياض ومحافظاتها):"
+      "حياك الله! أنا المساعد الذكي لتنسيق الاستفسارات والزيارات.\n\nاسألني عن أنظمتنا المخصّصة وحلول الذكاء الاصطناعي (للمتاجر الإلكترونية والمنشآت)، أو نرتّب اتصالاً أو زيارة — حضورياً في الرياض ومحافظاتها، وعن بُعد في جميع مناطق المملكة:"
     );
     if (history.length > 0) {
       history.forEach(function (m) {
@@ -634,19 +634,19 @@
 
   function showDefaultChips() {
     addChips([
-      { label: "ما الخدمات التي تقدّمها؟", onClick: function () { sendAiMessage("ما الخدمات التي تقدّمها؟"); } },
-      { label: "أبي أعرف أنسب حل لمنشأتي", onClick: function () { sendAiMessage("أبي أعرف أنسب حل لمنشأتي"); } },
-      { label: "هل تركّب مثل هذا المساعد لمنشأتي؟", onClick: function () { sendAiMessage("هل تركّب مثل هذا المساعد الذكي لموقعي أو واتساب منشأتي؟"); } },
-      { label: "تنسيق اتصال / معاينة", primary: true, onClick: function () { openBookingFlow(); } }
+      { label: "تحليل المبيعات والمخزون للمتاجر", onClick: function () { sendAiMessage("عندي متجر إلكتروني وأبغى أحلّل المبيعات والمصروفات والمخزون"); } },
+      { label: "ما الخدمات التي تقدّمونها؟", onClick: function () { sendAiMessage("ما الخدمات التي تقدّمونها؟"); } },
+      { label: "هل تركّبون مساعداً ذكياً لمنشأتي؟", onClick: function () { sendAiMessage("هل تركّبون مثل هذا المساعد الذكي لموقعي أو واتساب منشأتي؟"); } },
+      { label: "تنسيق اتصال / زيارة", primary: true, onClick: function () { openBookingFlow(); } }
     ]);
   }
 
   function openBookingFlow() {
     if (isContactSubmitted()) {
-      addMessage("bot", "تم استلام طلبك مسبقاً وسأتواصل معك قريباً بإذن الله لتأكيد الموعد.");
+      addMessage("bot", "تم استلام طلبك مسبقاً وسنتواصل معك قريباً بإذن الله لتأكيد الموعد.");
       return;
     }
-    addMessage("bot", "يسعدني تنسيق اتصال أو معاينة سريعة لمنشأتك (أونلاين في جميع مناطق المملكة، وحضورياً في منطقة الرياض ومحافظاتها). عبّئ البيانات أدناه أو اكتب رقم جوالك مباشرة في المحادثة:");
+    addMessage("bot", "يسعدنا تنسيق اتصال أو زيارة لمنشأتك (حضورياً في الرياض ومحافظاتها، وعن بُعد في جميع مناطق المملكة). عبّئ البيانات أدناه أو اكتب رقم جوالك مباشرة في المحادثة:");
     addInlineBookingCard(lastDetectedCity);
   }
 
@@ -737,14 +737,14 @@
         clearBookingCards();
         history.push({
           role: "assistant",
-          content: "تم استلام بيانات تواصلك وإرسالها مباشرة بنجاح، وسأتواصل معك قريباً لتأكيد موعد الاتصال أو المعاينة."
+          content: "تم استلام بيانات تواصلك وإرسالها مباشرة بنجاح، وسنتواصل معك قريباً لتأكيد موعد الاتصال أو الزيارة."
         });
         if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
         markContactSubmitted();
         const cityTxt = (leadCity && leadCity !== "غير محدد") ? " في " + leadCity : "";
         addMessage(
           "bot",
-          "✅ تم استلام طلبك بنجاح (" + contact + ") ووصول ملخص المحادثة مباشرة — يسعدني التواصل معك قريباً لتنسيق الاتصال أو المعاينة" + cityTxt + " في أقرب وقت يناسبك.",
+          "✅ تم استلام طلبك بنجاح (" + contact + ") ووصول ملخص المحادثة مباشرة — يسعدنا التواصل معك قريباً لتنسيق الاتصال أو الزيارة" + cityTxt + " في أقرب وقت يناسبك.",
           "ok-card"
         );
         return true;
@@ -804,7 +804,7 @@
 
       const reply = (data && typeof data.reply === "string" && data.reply.trim())
         ? data.reply.trim()
-        : "يسعدني مساعدتك وتنسيق اتصال أو معاينة لمنشأتك! تكرماً اكتب رقم جوالك (مثال: 05XXXXXXXX) أو بريدك الإلكتروني.";
+        : "يسعدنا مساعدتك وتنسيق اتصال أو زيارة لمنشأتك! تكرماً اكتب رقم جوالك (مثال: 05XXXXXXXX) أو بريدك الإلكتروني.";
       const badge = (data && data.aiPowered) ? "رد مباشر" : "";
 
       history.push({ role: "assistant", content: reply });
@@ -825,7 +825,7 @@
       typing.remove();
       addMessage(
         "bot",
-        "تعذّر الاتصال بالمساعد لحظياً. يمكنك كتابة رقم جوالك أو تعبئة البطاقة أدناه لأنسّق معك مباشرة."
+        "تعذّر الاتصال بالمساعد لحظياً. يمكنك كتابة رقم جوالك أو تعبئة البطاقة أدناه لننسّق معك مباشرة."
       );
       if (foundContact) {
         await sendLeadEmail({ contact: foundContact, city: lastDetectedCity });
